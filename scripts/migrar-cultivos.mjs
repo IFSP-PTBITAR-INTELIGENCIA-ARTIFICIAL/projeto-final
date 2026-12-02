@@ -17,7 +17,7 @@ dotenv.config({ path: '.env.local', quiet: true });
 const confirmar = process.argv.includes('--confirmar');
 // Com --confirmar num banco que não é local, pede para digitar "producao" (ver scripts/banco.mjs)
 if (confirmar) await confirmarEscrita(process.env.MONGODB_URI);
-await mongoose.connect(process.env.MONGODB_URI, { dbName: 'cultivai' });
+await mongoose.connect(process.env.MONGODB_URI, { dbName: 'projeto-final' });
 const perfis = mongoose.connection.db.collection('propriedades');
 
 const indices = await perfis.indexes();

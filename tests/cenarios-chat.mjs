@@ -31,7 +31,7 @@ async function novoUsuario(rotulo) {
     // limpeza do final não acharia os usuários, e eles ficariam no banco do servidor (talvez a
     // produção): este é apagado pela própria API, e o teste para.
     if (emails.length === 1) {
-        if (mongoose.connection.readyState !== 1) await mongoose.connect(process.env.MONGODB_URI, { dbName: 'cultivai' });
+        if (mongoose.connection.readyState !== 1) await mongoose.connect(process.env.MONGODB_URI, { dbName: 'projeto-final' });
         if (!(await mongoose.connection.db.collection('users').findOne({ email }))) {
             await fetch(`${BASE}/api/user`, { method: 'DELETE', headers: { 'Content-Type': 'application/json', Cookie: cookie }, body: JSON.stringify({ senha: SENHA }) });
             emails.length = 0;
@@ -51,7 +51,7 @@ async function perguntar(cookie, pergunta) {
 
 // O texto que a rota buscou na base para responder (gravado em metadata.busca.texto).
 async function textoBuscado(mensagemId) {
-    if (mongoose.connection.readyState !== 1) await mongoose.connect(process.env.MONGODB_URI, { dbName: 'cultivai' });
+    if (mongoose.connection.readyState !== 1) await mongoose.connect(process.env.MONGODB_URI, { dbName: 'projeto-final' });
     const msg = await mongoose.connection.db.collection('chatmessages').findOne({ _id: new mongoose.Types.ObjectId(String(mensagemId)) });
     return msg?.metadata?.busca?.texto ?? '';
 }
@@ -184,7 +184,7 @@ try {
     ], { status: `${antes.history?.length} mensagens → ${depois.history?.length}`, texto: '', fontes: [] });
 } finally {
     if (emails.length) {
-        if (mongoose.connection.readyState !== 1) await mongoose.connect(process.env.MONGODB_URI, { dbName: 'cultivai' });
+        if (mongoose.connection.readyState !== 1) await mongoose.connect(process.env.MONGODB_URI, { dbName: 'projeto-final' });
         const db = mongoose.connection.db;
         const ids = (await db.collection('users').find({ email: { $in: emails } }).project({ _id: 1 }).toArray()).map((u) => u._id);
         await db.collection('chatmessages').deleteMany({ userId: { $in: ids } });
