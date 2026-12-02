@@ -1,0 +1,86 @@
+{
+  "topK": 3,
+  "casos": [
+    {
+      "pergunta": "Qual o balanco energetico em Mcal por hectare dos sistemas de rotacao de culturas com aveia branca e ervilhaca?",
+      "fontesAceitas": ["cereais_inverno_rotacao_culturas.pdf"],
+      "formato": "capitulo longo, 16 paginas",
+      "observacao": "A pergunta anterior, sobre a importancia da rotacao para cereais de inverno, era generica demais: passou a trazer tambem o artigo de trigo, que trata do mesmo tema e e resposta legitima. Ancorada agora num dado que so existe neste capitulo."
+    },
+    {
+      "pergunta": "Como manejar o nematoide reniforme no algodoeiro usando rotacao de culturas?",
+      "fontesAceitas": ["rotacao_culturas_manejo_nematoide_reniforme_algodoeiro.pdf"],
+      "formato": "publicacao longa, 28 paginas"
+    },
+    {
+      "pergunta": "Crescimento e distribuicao de massa seca do nabo-forrageiro em sucessao a soja",
+      "fontesAceitas": ["16silvasousa.pdf"],
+      "formato": "resumo de 1 pagina"
+    },
+    {
+      "pergunta": "Desempenho agronomico da mandioca em rotacao com plantas de cobertura em faixas rotativas",
+      "fontesAceitas": ["mandioca_rotacao_culturas_cultivo_consorciado.pdf"],
+      "formato": "resumo de 1 pagina"
+    },
+    {
+      "pergunta": "Viabilidade economica de rotacao de culturas com milho e feijao em plantio direto irrigado",
+      "fontesAceitas": ["viabilidade_agroeconomica_rotacao.pdf"],
+      "formato": "artigo com dados economicos"
+    },
+    {
+      "pergunta": "Seletividade dos herbicidas bentazon e nicosulfuron em Crotalaria spectabilis consorciada com milho",
+      "fontesAceitas": ["NubiaSelectivityofbentazon.pdf"],
+      "formato": "artigo em ingles"
+    },
+    {
+      "pergunta": "Emissao de oxido nitroso em sistemas de manejo do solo e rotacao de culturas",
+      "fontesAceitas": ["oxido_nitroso_manejo_solo_rotacao_culturas.pdf"],
+      "formato": "resumo de 1 pagina"
+    },
+    {
+      "pergunta": "Quais genotipos de milho sao resistentes ao nematoide das lesoes radiculares?",
+      "fontesAceitas": ["manejo_nematoide_soja.pdf", "milho_nematoides.pdf"],
+      "formato": "folder com tabela",
+      "observacao": "Os dois arquivos sao as partes 1 e 2 da mesma publicacao da Embrapa Soja. Ambos sao resposta correta, por isso as duas fontes sao aceitas."
+    },
+    {
+      "pergunta": "Desempenho agronomico de sistemas de rotacao de culturas na produtividade de trigo",
+      "fontesAceitas": ["trigo_desempenho_agronomico_rotacao_culturas.pdf"],
+      "formato": "artigo experimental",
+      "observacao": "O PDF tem a camada de texto corrompida na origem. O conteudo indexado vem do arquivo acompanhante trigo_desempenho_agronomico_rotacao_culturas.txt, gerado por OCR."
+    },
+    {
+      "pergunta": "Qual o rendimento de graos de trigo com dois anos de rotacao de culturas em kg por hectare?",
+      "fontesAceitas": ["trigo_desempenho_agronomico_rotacao_culturas.pdf"],
+      "formato": "artigo experimental",
+      "observacao": "Cobre especificamente os valores numericos, que eram a parte perdida na extracao corrompida."
+    },
+    {
+      "pergunta": "Qual a densidade de plantas de forrageira no consorcio com arroz e quantos quilos de sementes por hectare?",
+      "fontesAceitas": ["arroz_consorcio_forrageiras_cnpaf_2013.pdf"],
+      "formato": "capitulo de perguntas e respostas, 7 paginas"
+    },
+    {
+      "pergunta": "Como funciona o Sistema Bragantino de plantio direto com mandioca e feijao-caupi no Nordeste Paraense sem queimar a vegetacao?",
+      "fontesAceitas": ["mandioca_caupi_rotacao_amazonia_embrapa_2005.pdf"],
+      "formato": "livro longo, 70 paginas"
+    },
+    {
+      "pergunta": "Resultados do consorcio de mandioca com feijao-caupi nas comunidades de Regeneracao e Sao Felix do Piaui",
+      "fontesAceitas": ["mandioca_consorcio_nordeste_embrapa_2003.pdf", "mandioca_consorcio_meionorte_embrapa_2008.pdf"],
+      "formato": "publicacao de 19 paginas",
+      "observacao": "O capitulo de 2008 da Embrapa Meio-Norte (mandioca_consorcio_meionorte) relata os mesmos experimentos e e resposta legitima."
+    },
+    {
+      "pergunta": "Agricultura itinerante no Piaui com consorcio de tres ou mais culturas e repouso da area por seis a dez anos",
+      "fontesAceitas": ["mandioca_feijao_consorcio_medio_parnaiba_embrapa_2004.pdf", "mandioca_consorcio_meionorte_embrapa_2008.pdf", "consorcio_adubacao_verde_meionorte_embrapa_2008.pdf"],
+      "formato": "resumo de congresso, 9 paginas",
+      "observacao": "Os dois capitulos de 2008 da Embrapa Meio-Norte descrevem o mesmo sistema de roca no Piaui; o documento esperado vem em 1o lugar."
+    },
+    {
+      "pergunta": "Manejo de agroecossistemas de base ecologica e preparo da area sem fogo na regiao Meio-Norte",
+      "fontesAceitas": ["consorcio_adubacao_verde_meionorte_embrapa_2008.pdf"],
+      "formato": "capitulo de livro, 26 paginas"
+    }
+  ]
+}

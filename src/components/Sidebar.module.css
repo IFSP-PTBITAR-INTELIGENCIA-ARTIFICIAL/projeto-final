@@ -1,0 +1,162 @@
+.sidebar {
+    width: 280px;
+    height: 100vh;
+    flex-shrink: 0;
+    background-color: var(--surface);
+    border-right: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    padding: 2rem 1.5rem;
+    position: sticky;
+    top: 0;
+    z-index: var(--z-navegacao);
+}
+
+.marca {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding-bottom: 2.5rem;
+    margin-bottom: 2rem;
+    border-bottom: 1px solid var(--border);
+}
+
+.nav {
+    display: flex;
+    flex-direction: column;
+    gap: 0.8rem;
+    flex: 1;
+}
+
+.link {
+    padding: 1rem;
+    border-radius: var(--radius-md);
+    text-decoration: none;
+    transition: all 0.3s ease;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    font-size: 0.95rem;
+    color: var(--text-secondary);
+}
+
+.link:hover {
+    background: var(--bg);
+}
+
+.ativo,
+.ativo:hover {
+    background: var(--primary-dark-fill);
+    color: var(--white);
+    font-weight: 600;
+    box-shadow: var(--shadow-strong);
+}
+
+.icone {
+    flex-shrink: 0;
+}
+
+.rodape {
+    margin-top: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+}
+
+/* No celular a barra lateral vira uma navegação fixa no rodapé: com 280px de
+   largura ela ocupava mais de 70% de uma tela de 390px e cortava o conteúdo.
+   A condição de altura cobre o celular deitado, que pode passar de 768px de largura. */
+@media (max-width: 768px), (max-height: 500px) {
+    .sidebar {
+        position: fixed;
+        top: auto;
+        bottom: 0;
+        left: 0;
+        right: 0;
+        width: 100%;
+        height: auto;
+        flex-direction: row;
+        align-items: stretch;
+        gap: 0.25rem;
+        padding: 0.4rem 0.5rem calc(0.4rem + env(safe-area-inset-bottom));
+        border-right: none;
+        border-top: 1px solid var(--border);
+        box-shadow: var(--shadow-up);
+        z-index: var(--z-navegacao-celular);
+    }
+
+    .marca {
+        display: none;
+    }
+
+    .nav {
+        flex-direction: row;
+        gap: 0.25rem;
+        container-name: navegacao;
+        container-type: inline-size;
+    }
+
+    .link {
+        flex: 1;
+        flex-direction: column;
+        justify-content: center;
+        gap: 2px;
+        padding: 0.45rem 0.25rem;
+        font-size: 0.7rem;
+        text-align: center;
+        line-height: 1.2;
+    }
+
+    .ativo,
+    .ativo:hover {
+        box-shadow: none;
+    }
+
+    /* "Sair" saiu da navegação do celular: um toque sem querer tirava a pessoa do app, e uma
+       ação rara ocupava 22% da barra. No celular ele fica em Minha Conta. */
+    .rodape {
+        display: none;
+    }
+}
+
+/* Celular deitado: só os ícones, para sobrar altura para o conteúdo. */
+@media (max-height: 500px) {
+    .sidebar {
+        padding-top: 0.2rem;
+        padding-bottom: calc(0.2rem + env(safe-area-inset-bottom));
+    }
+
+    .link {
+        padding: 0.3rem 0.25rem;
+    }
+
+    .rotulo {
+        display: none;
+    }
+}
+
+/* Celular pequeno com a letra do aparelho aumentada: os cinco rótulos não cabem ("Fale conosco"
+   saía da tela) e o menu fica só com os ícones, como no celular deitado. Os rótulos continuam
+   lá para o leitor de tela. Medido no próprio menu, em rem: acompanha o tamanho da letra. */
+@container navegacao (max-width: 16rem) {
+    .rotulo {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip: rect(0 0 0 0);
+        white-space: nowrap;
+    }
+
+    .link {
+        min-width: 0;
+        padding: 0.6rem 0.25rem;
+    }
+}
+
+/* Impressão (botão "Imprimir" do chat): a navegação não vai para o papel. */
+@media print {
+    .sidebar {
+        display: none !important;
+    }
+}
