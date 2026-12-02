@@ -86,7 +86,7 @@ const CASOS = [
 
 const emails = [];
 const resultados = [];
-await mongoose.connect(process.env.MONGODB_URI, { dbName: 'projeto-final' });
+await mongoose.connect(process.env.MONGODB_URI, { dbName: 'projeto-final-ia' });
 const db = mongoose.connection.db;
 try {
     // O banco descartável da CI começa vazio: as janelas do ZARC dos municípios dos casos vêm

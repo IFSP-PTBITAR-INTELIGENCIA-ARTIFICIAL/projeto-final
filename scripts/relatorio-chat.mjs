@@ -32,7 +32,7 @@ const curto = (t, n) => { const s = String(t).replace(/\s+/g, ' ').trim(); retur
 // Respostas ao formulário do chat e perguntas apagadas não dizem nada sobre o assunto.
 const perguntaDeVerdade = (t) => t && t !== '[apagada]' && !/^Informei: |^Prefiro não informar agora/.test(t);
 
-await mongoose.connect(process.env.MONGODB_URI, { dbName: 'projeto-final' });
+await mongoose.connect(process.env.MONGODB_URI, { dbName: 'projeto-final-ia' });
 console.log(`Banco: ${descreverBanco(process.env.MONGODB_URI)}${bancoLocal(process.env.MONGODB_URI) ? ' (local)' : ''}`);
 try {
     const mensagens = mongoose.connection.db.collection('chatmessages');
