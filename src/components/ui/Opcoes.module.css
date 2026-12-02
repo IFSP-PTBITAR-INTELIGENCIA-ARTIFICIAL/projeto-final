@@ -1,0 +1,60 @@
+/* Opções clicáveis e caixas de marcar (components/ui/Opcoes.tsx) */
+.rotulo {
+    display: block;
+    margin-bottom: 0.6rem;
+    color: var(--text-primary);
+    font-size: var(--texto-md);
+    font-weight: 600;
+}
+
+.opcoes {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--espaco-2);
+}
+
+.opcao {
+    min-height: 2.5rem;
+    padding: 0.55rem 0.9rem;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-pill);
+    background: var(--surface-muted);
+    color: var(--text-primary);
+    font: inherit;
+    font-size: var(--texto-md);
+    cursor: pointer;
+}
+
+.opcao:hover {
+    border-color: var(--primary);
+}
+
+.opcao[aria-pressed="true"] {
+    border-color: var(--primary);
+    background: var(--primary-fill);
+    color: var(--white);
+}
+
+.marcar {
+    display: flex;
+    align-items: center;
+    gap: 0.8rem;
+    padding: var(--espaco-4);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    background: var(--surface-muted);
+    color: var(--text-primary);
+    cursor: pointer;
+}
+
+.marcar input {
+    flex-shrink: 0;
+    width: 18px;
+    height: 18px;
+    accent-color: var(--primary);
+}
+
+.marcar:has(input:checked) {
+    border-color: var(--primary-line);
+    background: var(--primary-tint-weak);
+}
