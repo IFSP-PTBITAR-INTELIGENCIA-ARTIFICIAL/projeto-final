@@ -151,7 +151,7 @@ if (!confirmar) {
     process.exit(0);
 }
 
-await mongoose.connect(process.env.MONGODB_URI, { dbName: 'cultivai' });
+await mongoose.connect(process.env.MONGODB_URI, { dbName: 'projeto-final-ia' });
 const colecao = mongoose.connection.db.collection('zarcmunicipios');
 for (let i = 0; i < documentos.length; i += 500) {
     await colecao.bulkWrite(documentos.slice(i, i + 500).map((d) => ({ replaceOne: { filter: { _id: d._id }, replacement: d, upsert: true } })));
