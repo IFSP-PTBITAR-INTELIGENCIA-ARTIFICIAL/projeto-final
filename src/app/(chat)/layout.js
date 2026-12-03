@@ -1,7 +1,7 @@
 import Sidebar from '@/components/Sidebar';
 import styles from './paginas.module.css';
 
-export default function AuthedLayout({ children }) {
+export default function ChatLayout({ children }) {
     return (
         <div className={styles.shell} style={{ display: 'flex', backgroundColor: 'var(--bg)', fontFamily: 'var(--font-text)' }}>
             <Sidebar />

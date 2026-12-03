@@ -12,20 +12,20 @@ A arquitetura técnica foi reaproveitada do [CultivAI](https://github.com/Grupo-
 
 ## Situação
 
-O código agrícola do CultivAI já saiu: cadastro de cultivos, Painel, ZARC, clima, mapas e as checagens agronômicas. O que ficou funciona como base: login, chat com histórico, busca no Pinecone e a fila de modelos da Groq.
+O código agrícola do CultivAI já saiu: cadastro de cultivos, Painel, ZARC, clima, mapas e as checagens agronômicas. O login também saiu: o assistente é aberto a todos, a qualquer hora, sem cadastro (ver [Acesso e limites](#acesso-e-limites)). O que ficou funciona como base: chat com histórico, busca no Pinecone e a fila de modelos da Groq.
 
 Ainda falta:
 
 1. **Ingestão das provas:** uma questão por trecho, com ano, número, gabarito e disciplina como metadados. O PPC é dividido por disciplina. Até lá, o namespace `enade-llama` está vazio, e o chat responde que não encontrou base nas fontes.
 2. **Modos do assistente:** tirar dúvidas, explicar uma questão e treino, com o gabarito vindo dos metadados.
-3. **Módulo de avaliação:** cada configuração (modelo × sem RAG × RAG só com provas × RAG com provas e PPC), com as edições de teste fora do índice.
+3. **Módulo de avaliação:** cada configuração (modelo × sem RAG × RAG só com provas × RAG com provas e PPC), com as edições de teste (2017 e 2021) fora do índice.
 4. **Calibrar o limiar de relevância** (`LIMIAR_RELEVANCIA` em `src/lib/embeddings.mjs`) com a base nova.
 
 ## Stack
 
 - **Next.js 16** (App Router) + React 19, hospedado na Vercel
-- **MongoDB** (Atlas) via `mongoose`: contas, conversas e o registro de cada resposta (fontes, modelo, tokens, tempo)
-- **Autenticação:** `bcryptjs` + `jose` (JWT em cookie httpOnly)
+- **MongoDB** (Atlas) via `mongoose`: conversas e o registro de cada resposta (fontes, modelo, tokens, tempo)
+- **Sem login:** cada navegador recebe um código aleatório num cookie httpOnly (`src/lib/visitante.ts`)
 - **RAG:**
   - [Pinecone Inference](https://docs.pinecone.io/guides/index-data/create-an-index#embedding-models): embeddings `llama-text-embed-v2`, 768 dimensões (`src/lib/embeddings.mjs`)
   - [Pinecone](https://www.pinecone.io): banco vetorial, namespace `enade-llama`
@@ -36,19 +36,15 @@ Ainda falta:
 
 ```
 src/
-  proxy.ts                  → manda ao login quem abre uma página logada sem sessão válida
   app/
-    (public)/               → página inicial, login, cadastro, recuperação de senha, privacidade
-    (authed)/
+    (public)/               → página inicial e aviso de privacidade
+    (chat)/
       chatbot/                o chat
-      conta/                  dados da conta, troca de senha e exclusão
     api/
-      auth/                   login, logout, cadastro, esqueci-senha, reset-password
-      llm/                    POST → autentica, aplica o limite de uso e orquestra o RAG
+      llm/                    POST → identifica o visitante, aplica os limites de uso e orquestra o RAG
       chat/history/           GET → mensagens da conversa; DELETE → apaga a conversa
       chat/avaliacao/         POST → 👍/👎 numa resposta
       conversas/              GET → lista; POST → nova conversa
-      user/                   GET → dados da conta; DELETE → exclui a conta e tudo dela
     componentes/            → catálogo do design system (só no npm run dev)
   components/ui/            → design system (ver docs/design-system.md)
   lib/
@@ -56,8 +52,9 @@ src/
     modelos.ts                fila de modelos de linguagem
     prompt.ts                 instruções da IA, com versão (VERSAO_DO_PROMPT)
     documentos.json           catálogo das fontes: arquivo → título e link
-    limites.ts                limite de perguntas por minuto e por dia
-    marca.js                  nome do app nas telas
+    visitante.ts              cookie anônimo que liga o navegador às conversas
+    limites.ts                limites por visitante e por rede, e as mensagens de limite
+    marca.js                  nome do app e email de contato
 scripts/
   check-pdfs.mjs            → checagem local dos PDFs antes de ingerir (não gasta cota)
   ingest-pdfs.mjs           → extrai o texto, gera os embeddings e indexa no Pinecone (ainda com o corte por tamanho do CultivAI)
@@ -67,16 +64,31 @@ scripts/
   test-integrations.mjs     → testa embeddings, Pinecone e Groq
   relatorio-chat.mjs        → cota da IA, versões do prompt, respostas com 👎 e perguntas com pouca cobertura
 tests/                      → verificação da base, acessibilidade e cores (ver tests/README.md)
-docs-enade/                 → PDFs das provas e do PPC, baixados à mão (fora do git)
+docs-enade/                 → PDFs das provas, gabaritos, padrões de resposta e PPC, baixados à mão (fora do git)
 ```
 
 ### Como o chat responde (`/api/llm`)
 
-1. Autentica pelo cookie e aplica o limite de uso (padrão: 4 perguntas por minuto e 40 por dia, renovado à meia-noite de Brasília).
-2. Lê do MongoDB as últimas mensagens da conversa aberta e grava a pergunta.
+1. Identifica o visitante pelo cookie (e cria o cookie na primeira pergunta).
+2. Lê do MongoDB as últimas mensagens da conversa aberta, grava a pergunta e confere os limites de uso (ver abaixo).
 3. Gera o embedding da pergunta e busca 5 trechos no Pinecone; ficam até 3 com score acima do limiar. Perguntas curtas de continuação ("e a alternativa C?") são juntadas com a anterior antes da busca.
 4. Monta o prompt (`src/lib/prompt.ts`): responder só com base nos trechos, citar a fonte com 📘 e dizer que não há base quando não houver.
 5. Envia à fila de modelos e grava a resposta com as fontes, o maior score da busca, o modelo, os tokens e o tempo de resposta.
+
+## Acesso e limites
+
+Não há cadastro nem login: qualquer pessoa usa, a qualquer hora. Na primeira pergunta, o navegador recebe um cookie httpOnly com um código aleatório (UUID), que liga as conversas e o limite de perguntas àquele navegador, sem saber quem é a pessoa. Quem apaga os cookies ou troca de navegador começa do zero.
+
+As respostas usam cotas gratuitas divididas entre todos (Groq e Pinecone), por isso há limites:
+
+| Limite | Padrão | Variável | Para quê |
+|---|---|---|---|
+| Por visitante, por minuto | 4 | `RATE_LIMIT_PER_MINUTE` | segura rajadas |
+| Por visitante, por dia | 40 | `RATE_LIMIT_PER_DAY` | divide a cota diária da Groq |
+| Por rede (IP), por minuto | 20 | `RATE_LIMIT_IP_PER_MINUTE` | segura scripts que apagam o cookie a cada pergunta |
+| Por rede (IP), por dia | 200 | `RATE_LIMIT_IP_PER_DAY` | idem; folgado para uma turma no wi-fi do câmpus |
+
+Os limites diários renovam à meia-noite de Brasília. O limite por rede guarda só um resumo (hash SHA-256) do IP, nunca o IP, e o MongoDB apaga cada registro em 26 horas (`src/models/UsoDaRede.js`). Quando um limite estoura, ou quando a cota gratuita da Groq acaba, o chat mostra um aviso com título, o motivo e quando dá para voltar (textos em `src/lib/limites.ts`).
 
 ## Fontes
 
@@ -94,7 +106,20 @@ Provas, gabaritos e padrões de resposta do ENADE de ADS ([página do INEP](http
 
 As páginas de 2024 e 2025 do INEP não têm ADS. Links conferidos em 02/12/2026.
 
-PPC: [PPC de ADS do câmpus Pirituba](https://ptb.ifsp.edu.br/images/documentos/PPC-ADS.pdf). Pode não ser a versão vigente: o curso atual começou em 2018 (Resolução 128/2017, ver a [página do curso](https://ptb.ifsp.edu.br/index.php/superiores/ads/sobre)). Confirmar com a coordenação.
+**Edições de teste:** 2017 e 2021 ficam fora do índice e servem só para a avaliação; 2008, 2011 e 2014 entram na base. Assim a avaliação mede se o assistente generaliza para questões que ele não viu, em vez de repetir uma questão indexada.
+
+**PPC:** a versão de 2023 do PPC de ADS do câmpus Pirituba, recebida do grupo (`docs-enade/ppc/`). O [PPC publicado no site do câmpus](https://ptb.ifsp.edu.br/images/documentos/PPC-ADS.pdf) é uma versão anterior e não é usado.
+
+Organização local de `docs-enade/`:
+
+```
+docs-enade/
+  provas/                          2008, 2011, 2014, 2017, 2021
+  gabaritos/
+  padrao-respostas-discursivas/
+  ppc/                             PPC de 2023
+  Portaria-inep-169-2026-04-14.pdf
+```
 
 ## Variáveis de ambiente
 
@@ -102,7 +127,6 @@ Crie um `.env.local` na raiz:
 
 ```bash
 MONGODB_URI=            # string de conexão do MongoDB
-JWT_SECRET=             # segredo para assinar os JWTs (obrigatório)
 
 # IA / RAG
 GROQ_API_KEY=           # chave da Groq
@@ -113,18 +137,12 @@ MODELOS_IA=             # opcional; fila "provedor:modelo" separada por vírgula
 NVIDIA_API_KEY=         # opcional; só se um modelo nvidia: entrar em MODELOS_IA
 GEMINI_API_KEY=         # opcional; só se um modelo gemini: entrar em MODELOS_IA
 
-# Limites de uso
-RATE_LIMIT_PER_MINUTE=  # opcional (padrão: 4)
-RATE_LIMIT_PER_DAY=     # opcional (padrão: 40)
-LIMITE_CADASTROS_POR_IP= # opcional (padrão: 20 contas novas por IP a cada 15 min)
-
-# Email de recuperação de senha (opcional; sem ele, em desenvolvimento o link aparece no terminal)
-SMTP_HOST=
-SMTP_PORT=              # padrão 587
-SMTP_USER=
-SMTP_PASS=
-EMAIL_REMETENTE=
-APP_URL=                # endereço usado no link do email
+# Limites de uso (todos opcionais; ver "Acesso e limites")
+RATE_LIMIT_PER_MINUTE=    # por visitante (padrão: 4)
+RATE_LIMIT_PER_DAY=       # por visitante (padrão: 40)
+RATE_LIMIT_IP_PER_MINUTE= # por rede (padrão: 20)
+RATE_LIMIT_IP_PER_DAY=    # por rede (padrão: 200)
+SAL_DA_REDE=              # texto aleatório misturado ao IP antes do hash (recomendado em produção)
 ```
 
 O índice do Pinecone precisa ter **768 dimensões** e **métrica cosine**.
@@ -138,4 +156,4 @@ npm run lint
 npm run build
 ```
 
-**Integração contínua:** a cada PR e a cada push na `main`, o GitHub Actions (`.github/workflows/ci.yml`) roda lint, a checagem de cores, o build, a checagem de tipos e a de acessibilidade, com um MongoDB descartável e um `JWT_SECRET` falso. Nenhuma chave real fica no GitHub.
+**Integração contínua:** a cada PR e a cada push na `main`, o GitHub Actions (`.github/workflows/ci.yml`) roda lint, a checagem de cores, o build, a checagem de tipos e a de acessibilidade, com um MongoDB descartável. Nenhuma chave real fica no GitHub.

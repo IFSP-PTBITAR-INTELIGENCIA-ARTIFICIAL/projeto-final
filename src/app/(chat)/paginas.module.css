@@ -1,4 +1,4 @@
-/* Estilos das páginas autenticadas que precisam mudar no celular. O restante
+/* Estilos das páginas do app (chat) que precisam mudar no celular. O restante
    continua inline nos componentes; aqui ficam só as propriedades que o media
    query precisa sobrescrever (estilo inline não pode ser sobrescrito por classe). */
 
@@ -15,23 +15,6 @@
    o conteúdo, e as páginas mudavam de largura ao abrir e fechar blocos. */
 .container {
     width: 100%;
-}
-
-/* --- Títulos e grades --- */
-.tituloPagina {
-    font-size: 2.6rem;
-}
-
-/* minmax(0, 1fr) em vez de 1fr: uma coluna 1fr não encolhe abaixo da maior
-   palavra, e um email longo empurrava a coluna para fora do cartão. */
-.grade2 {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    overflow-wrap: anywhere;
-}
-
-.cartaoConta {
-    padding: 3.5rem;
 }
 
 /* --- Chat --- */
@@ -308,6 +291,15 @@
     font-weight: 400;
 }
 
+/* Limite de uso ou falha, no lugar da resposta: título e o motivo */
+.balao .avisoLimite {
+    font-weight: 400;
+}
+
+.avisoLimite p {
+    margin: 0.25rem 0 0;
+}
+
 .fontesTitulo svg {
     flex-shrink: 0;
     margin-top: 0.15em;
@@ -566,18 +558,6 @@
         width: 100%;
     }
 
-    .tituloPagina {
-        font-size: 1.8rem;
-    }
-
-    .grade2 {
-        grid-template-columns: minmax(0, 1fr);
-    }
-
-    .cartaoConta {
-        padding: 1.5rem;
-    }
-
     /* 5.25rem = o padding de cima e o de baixo de .conteudo. */
     .chat {
         height: calc(100dvh - 5.25rem - env(safe-area-inset-bottom));
@@ -648,10 +628,6 @@
 @media (max-height: 500px) {
     .conteudo {
         padding: 0.5rem 0.75rem calc(3rem + env(safe-area-inset-bottom));
-    }
-
-    .tituloPagina {
-        font-size: 1.4rem;
     }
 
     .chat {

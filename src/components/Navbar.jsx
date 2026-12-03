@@ -38,8 +38,7 @@ export default function Navbar() {
 
       <div className={styles.acoes}>
         <BotaoTema variante="discreto" apenasIcone />
-        <Link href="/login" className={styles.entrar}>Entrar</Link>
-        <Botao href="/cadastro" pilula>Criar conta</Botao>
+        <Botao href="/chatbot" pilula>Abrir o assistente</Botao>
       </div>
     </nav>
   )

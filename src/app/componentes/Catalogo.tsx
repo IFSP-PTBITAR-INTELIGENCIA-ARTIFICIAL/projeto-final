@@ -121,7 +121,7 @@ export default function Catalogo() {
 
             <Secao titulo="Campo: Entrada, Selecao e AreaTexto">
                 <div className={styles.grade}>
-                    <Entrada rotulo="Nome" obrigatorio placeholder="Ex.: Ana Souza" dica="Aparece em Minha Conta." />
+                    <Entrada rotulo="Nome" obrigatorio placeholder="Ex.: Ana Souza" dica="Exemplo de campo com dica." />
                     <Entrada rotulo="Semestre" opcional placeholder="6" inputMode="numeric" />
                     <Entrada rotulo="Email" obrigatorio erro="Email é obrigatório." />
                     <Entrada rotulo="Senha" type="password" acessorio={<a href="#">Esqueci a senha</a>} />

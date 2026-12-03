@@ -4,12 +4,12 @@ import { Moon, Sun } from "lucide-react";
 import Botao from "@/components/ui/Botao";
 import { aplicarTema, definirTema, temaAtual, temaInicial } from "@/lib/tema";
 
-// Botão de tema claro / escuro: no topo das páginas públicas, na barra lateral do computador e em
-// Minha Conta (no celular, a navegação do rodapé não tem espaço para mais um item).
+// Botão de tema claro / escuro: no topo das páginas públicas e na navegação do chat (com texto na
+// barra lateral do computador, só o ícone na barra do rodapé do celular).
 // O texto diz o tema para onde o botão leva ("Tema escuro" quando a tela está clara).
 // As outras props vão para o Botao (variante, tamanho, larguraTotal, apenasIcone...).
 
-// Vários botões na mesma tela (barra lateral e Minha Conta) ficam iguais: todos observam o atributo
+// Vários botões na mesma tela (o do computador e o do celular) ficam iguais: todos observam o atributo
 // data-tema do <html>, que é a fonte da verdade.
 function observar(avisar) {
     const observador = new MutationObserver(avisar);
