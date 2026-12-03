@@ -10,7 +10,9 @@
     "verificar-base": "node tests/verificar-base.mjs",
     "relatorio-chat": "node scripts/relatorio-chat.mjs",
     "acessibilidade": "node tests/acessibilidade.mjs",
-    "checar-tokens": "node tests/tokens.mjs"
+    "checar-tokens": "node tests/tokens.mjs",
+    "extrair-questoes": "node scripts/extrair-questoes.mjs",
+    "extrair-disciplinas": "node scripts/extrair-disciplinas.mjs"
   },
   "dependencies": {
     "dotenv": "^17.4.2",
