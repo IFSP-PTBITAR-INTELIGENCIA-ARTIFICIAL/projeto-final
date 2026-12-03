@@ -3,7 +3,7 @@ import { ChevronDown, ChevronUp, type LucideIcon } from "lucide-react";
 import Selo, { type TipoSelo } from "./Selo";
 import styles from "./Bloco.module.css";
 
-// Bloco que abre e fecha (sanfona) do formulário do cultivo. O cabeçalho é um botão dentro de um
+// Bloco que abre e fecha (sanfona) de um formulário longo. O cabeçalho é um botão dentro de um
 // título (h3), e não uma div clicável, para abrir também pelo teclado e pelo leitor de tela.
 // O título tem id "secao-<id>" (o formulário rola até ele quando há erro no bloco).
 //

@@ -7,6 +7,7 @@ import BotaoSair from '@/components/BotaoSair';
 import BotaoTema from '@/components/BotaoTema';
 import Botao from '@/components/ui/Botao';
 import Aviso from '@/components/ui/Aviso';
+import { NOME_DO_APP } from '@/lib/marca';
 import styles from '../paginas.module.css';
 
 export default function Conta() {
@@ -73,7 +74,7 @@ export default function Conta() {
         <div style={{ padding: '0 1rem', width: '100%', maxWidth: '900px', margin: '0 auto' }}>
             <h1 className={styles.tituloPagina} style={{ marginBottom: '0.8rem', fontWeight: '800', color: 'var(--primary-dark)', letterSpacing: '-0.5px' }}>Minha Conta</h1>
             <p style={{ color: 'var(--text-secondary)', marginBottom: '3.5rem', fontSize: '1.1rem', maxWidth: '600px', lineHeight: '1.6' }}>
-                Os dados da sua conta no CultivAI.
+                Os dados da sua conta no {NOME_DO_APP}.
             </p>
 
             <div className={styles.cartaoConta} style={{ background: 'var(--surface)', borderRadius: 'var(--radius-2xl)', boxShadow: 'var(--shadow-md)', border: '1px solid var(--border)' }}>
@@ -90,7 +91,7 @@ export default function Conta() {
                 </div>
 
                 {/* Texto, e não caixas: pareciam campos editáveis, mas não respondiam ao toque.
-                    O "ID de Registro Único" saiu: era um dado técnico, sem uso para o produtor. */}
+                    O "ID de Registro Único" saiu: era um dado técnico, sem uso para quem usa o app. */}
                 <dl className={styles.grade2} style={{ gap: '1.5rem 2.5rem', margin: 0 }}>
                     <div>
                         <dt style={{ fontSize: '0.85rem', color: 'var(--text-secondary)', marginBottom: '0.3rem', fontWeight: '600' }}>Nome</dt>
@@ -116,7 +117,7 @@ export default function Conta() {
             <section className={styles.cartaoConta} style={{ marginTop: '2rem', background: 'var(--surface)', borderRadius: 'var(--radius-2xl)', border: '1px solid var(--erro-borda)' }}>
                 <h2 style={{ fontSize: '1.2rem', color: 'var(--erro)', marginBottom: '0.5rem' }}>Excluir minha conta</h2>
                 <p style={{ color: 'var(--text-secondary)', lineHeight: 1.5, marginBottom: '1.25rem' }}>
-                    Apaga a sua conta e tudo o que está guardado nela: os seus cultivos, as conversas e as avaliações. Não dá para desfazer.
+                    Apaga a sua conta e tudo o que está guardado nela: as conversas e as avaliações. Não dá para desfazer.
                 </p>
                 {!excluindo ? (
                     <Botao variante="perigoDiscreto" icone={Trash2} onClick={() => setExcluindo(true)}>Excluir minha conta</Botao>

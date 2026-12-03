@@ -82,45 +82,6 @@
     color: var(--text-primary);
 }
 
-.aberturaImagem {
-    position: relative;
-}
-
-.ilustracao {
-    width: 100%;
-    height: auto;
-    border-radius: var(--radius-2xl);
-    box-shadow: var(--shadow-lg);
-}
-
-.exemplo {
-    margin: -2.5rem 0.75rem 0;
-    position: relative;
-    padding: 1rem;
-    border: 1px solid var(--border);
-    border-radius: var(--radius-lg);
-    background: var(--surface);
-    box-shadow: var(--shadow-lg);
-    font-size: 0.92rem;
-}
-
-.exemploPergunta {
-    margin: 0 0 0.6rem auto;
-    width: fit-content;
-    max-width: 85%;
-    padding: 0.55rem 0.85rem;
-    border-radius: var(--radius-lg) var(--radius-lg) var(--radius-xs) var(--radius-lg);
-    background: var(--primary-dark-fill);
-    color: var(--white);
-}
-
-.exemploResposta {
-    padding: 0.55rem 0.85rem;
-    border-radius: var(--radius-lg) var(--radius-lg) var(--radius-lg) var(--radius-xs);
-    background: var(--bg);
-    border: 1px solid var(--border);
-}
-
 /* --- Seções --- */
 .secao {
     max-width: 1180px;
@@ -161,29 +122,6 @@
     border-radius: var(--radius-md);
     background: var(--primary-tint);
     color: var(--primary);
-}
-
-/* --- Por que rotação --- */
-.rotacao {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
-    gap: 2rem;
-    align-items: center;
-}
-
-.rotacao p {
-    color: var(--text-secondary);
-    margin-bottom: 0.8rem;
-}
-
-.rotacao strong {
-    color: var(--text-primary);
-}
-
-.ilustracaoRotacao {
-    width: min(100%, 320px);
-    height: auto;
-    margin: 0 auto;
 }
 
 /* --- Como funciona --- */
@@ -249,7 +187,7 @@
     color: var(--text-secondary);
 }
 
-/* --- Sobre e contato --- */
+/* --- Sobre --- */
 .sobre {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
@@ -262,32 +200,8 @@
     margin-bottom: 0.8rem;
 }
 
-.contato {
-    display: flex;
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 0.6rem;
-    padding: 1.6rem;
-    border-radius: var(--radius-xl);
-    background: var(--primary-dark-fill);
-    color: var(--white);
-}
-
-.contato h3,
-.contato p {
-    color: var(--white);
-}
-
-.contato p {
-    opacity: 0.85;
-}
-
 .sobre strong {
     color: var(--text-primary);
-}
-
-.botaoContato {
-    margin-top: 0.4rem;
 }
 
 /* --- Rodapé --- */
@@ -324,32 +238,14 @@
     .passos {
         grid-template-columns: repeat(3, minmax(0, 1fr));
     }
-
-    /* À direita, para deixar à mostra as faixas coloridas (as culturas em rotação) da esquerda */
-    .exemplo {
-        position: absolute;
-        right: -1.5rem;
-        bottom: -2rem;
-        margin: 0;
-        max-width: 320px;
-    }
 }
 
 @media (min-width: 960px) {
     .abertura {
-        grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
         padding: 4rem 1.25rem 5rem;
     }
 
     .recursos {
         grid-template-columns: repeat(3, minmax(0, 1fr));
-    }
-
-    .rotacao {
-        grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr);
-    }
-
-    .sobre {
-        grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
     }
 }

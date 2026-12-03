@@ -4,7 +4,7 @@ import dbConnect from '@/lib/mongodb';
 import ChatMessage from '@/models/ChatMessage';
 import { getUserIdFromToken } from '@/lib/auth';
 
-// 👍/👎 do produtor numa resposta. avaliacao null desfaz a avaliação.
+// 👍/👎 do estudante numa resposta. avaliacao null desfaz a avaliação.
 // As respostas mal avaliadas aparecem em npm run relatorio-chat, para a Frente 3.
 export async function POST(req: Request) {
     const userId = await getUserIdFromToken();

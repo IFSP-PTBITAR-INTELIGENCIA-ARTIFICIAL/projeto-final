@@ -1,5 +1,5 @@
 // Tira um documento da base: apaga os trechos dele no Pinecone, tira do .ingest-state.json e
-// move o PDF (e o .txt acompanhante, se houver) para docs-embrapa/_removidos/, para a
+// move o PDF (e o .txt acompanhante, se houver) para docs-enade/_removidos/, para a
 // próxima ingestão não o colocar de volta.
 //
 // Uso:
@@ -16,7 +16,7 @@ dotenv.config({ path: '.env.local', quiet: true });
 
 const [arquivo] = process.argv.slice(2).filter((a) => !a.startsWith('--'));
 const confirmar = process.argv.includes('--confirmar');
-const PASTA = './docs-embrapa';
+const PASTA = './docs-enade';
 const ESTADO = './.ingest-state.json';
 const host = (process.env.PINECONE_INDEX_HOST || '').replace(/^https?:\/\//, '');
 const namespace = NAMESPACE_DA_BASE;

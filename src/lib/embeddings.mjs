@@ -1,22 +1,17 @@
-// Embeddings da base da Embrapa, usados pelo chat (src/app/api/llm/route.ts) e pelos scripts
-// de ingestão e verificação. Gerados pelo Pinecone Inference, com a mesma PINECONE_API_KEY
-// do índice e dentro do plano gratuito do Pinecone.
+// Embeddings da base (provas do ENADE e PPC), usados pelo chat (src/app/api/llm/route.ts) e pelos
+// scripts de ingestão e verificação. Gerados pelo Pinecone Inference, com a mesma
+// PINECONE_API_KEY do índice e dentro do plano gratuito do Pinecone.
 //
-// Até 28/10/2026 eram do Gemini (gemini-embedding-001). Naquele dia o Google recusou o plano
-// gratuito para o projeto (403 "free tier is not available for this project"), e o chat
-// ficou sem busca na base. A base foi migrada com scripts/migrar-embeddings.mjs.
-//
-// Vetores de modelos diferentes não se comparam: uma pergunta do Llama contra trechos do
-// Gemini traz resultados sem sentido, sem dar erro. Por isso o namespace acompanha o modelo
+// Vetores de modelos diferentes não se comparam: uma pergunta de um modelo contra trechos de
+// outro traz resultados sem sentido, sem dar erro. Por isso o namespace acompanha o modelo
 // aqui no código, e não numa variável de ambiente que pode ficar com o valor antigo.
 export const MODELO_EMBEDDING = 'llama-text-embed-v2';
 export const DIMENSOES = 768;
-export const NAMESPACE_DA_BASE = 'embrapa-llama';
+export const NAMESPACE_DA_BASE = 'enade-llama';
 
-// A escala dos scores também muda com o modelo. Medido em 28/10/2026 com o Llama: perguntas
-// do tema de 0,37 a 0,57 (as vagas, como "O que plantar depois do milho?", perto de 0,40);
-// fora da base ou do tema até 0,30 ("galinhas caipiras" 0,30, "receita de bolo" 0,16).
-// Com o Gemini eram 0,65 de limiar e faixas de 0,62 e 0,72 no relatório.
+// A escala dos scores muda com o modelo e com a base. Os valores abaixo vêm do CultivAI (base da
+// Embrapa, medidos em 28/10/2026: perguntas do tema de 0,37 a 0,57, fora do tema até 0,30) e
+// precisam ser medidos de novo com as provas e o PPC indexados (tests/verificar-base.mjs).
 export const LIMIAR_RELEVANCIA = 0.35;
 // Faixas do relatório do chat (npm run relatorio-chat), na escala deste modelo
 export const FAIXA_FORA_DO_TEMA = 0.32;

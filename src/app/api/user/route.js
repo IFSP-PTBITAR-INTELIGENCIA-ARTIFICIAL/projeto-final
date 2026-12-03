@@ -1,7 +1,6 @@
 import { NextResponse } from 'next/server';
 import dbConnect from '@/lib/mongodb';
 import User from '@/models/User';
-import Propriedade from '@/models/Propriedade';
 import ChatMessage from '@/models/ChatMessage';
 import Conversa from '@/models/Conversa';
 import TentativaAcesso from '@/models/TentativaAcesso';
@@ -57,7 +56,6 @@ export async function DELETE(req) {
         await Promise.all([
             ChatMessage.deleteMany({ userId }),
             Conversa.deleteMany({ userId }),
-            Propriedade.deleteMany({ userId }),
             TentativaAcesso.deleteMany({ chave: `email:${email}` }),
         ]);
         await User.deleteOne({ _id: userId });

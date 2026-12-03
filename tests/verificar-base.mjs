@@ -7,6 +7,10 @@ const ARQUIVO_CASOS = new URL('./casos-verificacao.json', import.meta.url);
 // O limiar vem do modelo de embedding (src/lib/embeddings.mjs): a escala muda de um modelo para outro.
 const limiarScore = LIMIAR_RELEVANCIA;
 const { topK, casos } = JSON.parse(fs.readFileSync(ARQUIVO_CASOS, 'utf-8'));
+if (!casos.length) {
+    console.log('Nenhum caso em tests/casos-verificacao.json ainda. Acrescente casos depois de ingerir as provas e o PPC.');
+    process.exit(0);
+}
 
 const host = process.env.PINECONE_INDEX_HOST?.replace(/^https?:\/\//, '');
 const pineconeApiKey = process.env.PINECONE_API_KEY;

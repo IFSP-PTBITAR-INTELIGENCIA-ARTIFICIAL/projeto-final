@@ -6,6 +6,7 @@ import { Entrada } from "@/components/ui/Campo"
 import Botao from "@/components/ui/Botao"
 import Aviso from "@/components/ui/Aviso"
 import { CHAVE_EMAIL_CADASTRADO, emailCadastrado } from "@/lib/cadastro"
+import { NOME_DO_APP } from "@/lib/marca"
 import styles from "../conta.module.css"
 
 const semInscricao = () => () => {}
@@ -57,7 +58,7 @@ export default function FormularioLogin({ contaExcluida = false }) {
         return;
       }
       try { sessionStorage.removeItem(CHAVE_EMAIL_CADASTRADO) } catch { }
-      router.replace("/painel");
+      router.replace("/chatbot");
     } catch (err) {
       console.error(err);
       falhar("Não foi possível conectar. Confira sua internet e tente de novo.");
@@ -72,7 +73,7 @@ export default function FormularioLogin({ contaExcluida = false }) {
       <div className={styles.cartao}>
         <div className={styles.cabecalho}>
           <h1 className={styles.titulo}>Bem-vindo de volta</h1>
-          <p className={styles.subtitulo}>Entre para conversar com o CultivAI sobre a sua lavoura.</p>
+          <p className={styles.subtitulo}>Entre para estudar para o ENADE com o {NOME_DO_APP}.</p>
         </div>
 
         <form onSubmit={entrar} noValidate className={styles.formulario}>

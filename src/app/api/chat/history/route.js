@@ -29,15 +29,12 @@ export async function GET(req) {
             id: msg._id,
             text: msg.text,
             sender: msg.sender,
-            form: msg.metadata?.form,
-            submittedData: msg.metadata?.submittedData,
             fontes: comTitulos(msg.metadata?.fontes),
-            epoca: msg.metadata?.epoca,
             semBase: msg.metadata?.busca?.falha,
             avaliacao: msg.metadata?.avaliacao
         }));
 
-        return NextResponse.json({ success: true, history: formattedHistory, restantesHoje, limiteDiario: LIMITE_POR_DIA, conversaId: conversa?._id ?? null, propriedadeId: conversa?.propriedadeId ?? null });
+        return NextResponse.json({ success: true, history: formattedHistory, restantesHoje, limiteDiario: LIMITE_POR_DIA, conversaId: conversa?._id ?? null });
     } catch (error) {
         console.error("Erro ao buscar histórico:", error);
         return NextResponse.json({ success: false, message: 'Não conseguimos falar com o servidor agora. Tente de novo em alguns instantes.' }, { status: 500 });
@@ -53,19 +50,18 @@ export async function DELETE(req) {
         await dbConnect();
         const conversa = await conversaDoUsuario(userId, new URL(req.url).searchParams.get('conversa'));
         // Apagar tudo zerava o limite diário, que conta as perguntas gravadas: bastava reiniciar
-        // o chat para fazer mais 30. As perguntas das últimas 24h ficam só como registro, sem o
+        // o chat para fazer mais perguntas. As perguntas das últimas 24h ficam só como registro, sem o
         // texto, e o resto é apagado de fato.
         const desde = new Date(Date.now() - 86_400_000);
         await ChatMessage.updateMany(
             { conversaId: conversa._id, sender: 'user', createdAt: { $gte: desde } },
-            { $set: { text: '[apagada]', 'metadata.apagada': true }, $unset: { 'metadata.submittedData': 1 } },
+            { $set: { text: '[apagada]', 'metadata.apagada': true } },
         );
         await ChatMessage.deleteMany({ conversaId: conversa._id, $or: [{ sender: 'bot' }, { createdAt: { $lt: desde } }] });
         await Conversa.deleteOne({ _id: conversa._id });
-        // A conversa nova continua sobre o mesmo cultivo
-        const nova = await Conversa.create({ userId, propriedadeId: conversa.propriedadeId ?? null });
+        const nova = await Conversa.create({ userId });
 
-        return NextResponse.json({ success: true, message: 'Conversa apagada', conversaId: nova._id, propriedadeId: nova.propriedadeId });
+        return NextResponse.json({ success: true, message: 'Conversa apagada', conversaId: nova._id });
     } catch (error) {
         console.error("Erro ao apagar histórico:", error);
         return NextResponse.json({ success: false, message: 'Não conseguimos falar com o servidor agora. Tente de novo em alguns instantes.' }, { status: 500 });

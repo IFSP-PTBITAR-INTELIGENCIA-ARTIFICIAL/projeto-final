@@ -12,7 +12,7 @@
 }
 
 /* O main é flex centralizado (globals.css): sem largura explícita, o contêiner encolhia até
-   o conteúdo, e o formulário do cultivo mudava de largura ao abrir e fechar cada bloco. */
+   o conteúdo, e as páginas mudavam de largura ao abrir e fechar blocos. */
 .container {
     width: 100%;
 }
@@ -39,7 +39,7 @@
     height: calc(100vh - 6rem);
 }
 
-/* Título e ações na primeira linha; contador e cultivo embaixo. Quando título e ações não
+/* Título e ações na primeira linha; contador embaixo. Quando título e ações não
    cabem lado a lado (celular pequeno ou letra do aparelho aumentada), as ações descem para a
    linha de baixo: antes, com a grade fixa, elas ficavam por cima do título. */
 .chatCabecalho {
@@ -56,10 +56,6 @@
     flex-wrap: wrap;
     align-items: center;
     gap: 0.2rem 1.5rem;
-}
-
-.chatInfo .seletorCultivo {
-    margin-top: 0;
 }
 
 .chatTituloBloco {
@@ -305,55 +301,6 @@
     text-decoration: underline;
 }
 
-/* --- Busca de cidade no formulário do cultivo (components/BuscaCidade.jsx) --- */
-.buscaCidade {
-    position: relative;
-}
-
-.listaCidades {
-    position: absolute;
-    z-index: var(--z-lista);
-    top: calc(100% + 4px);
-    left: 0;
-    right: 0;
-    max-height: 260px;
-    overflow-y: auto;
-    margin: 0;
-    padding: 0.35rem;
-    list-style: none;
-    border: 1px solid var(--border);
-    border-radius: var(--radius-md);
-    background: var(--surface);
-    box-shadow: var(--shadow-sm);
-}
-
-.listaCidades li {
-    padding: 0.6rem 0.75rem;
-    border-radius: var(--radius-sm);
-    cursor: pointer;
-}
-
-.listaCidades .cidadeAtiva {
-    background: var(--primary-tint);
-    color: var(--primary-dark);
-    font-weight: 600;
-}
-
-.listaCidades .semCidade {
-    color: var(--text-secondary);
-    font-size: 0.85rem;
-    cursor: default;
-}
-
-/* Andamento da busca do CEP */
-.statusCep {
-    display: block;
-    margin-top: 0.4rem;
-    font-size: 0.85rem;
-    color: var(--text-secondary);
-}
-
-/* --- Quadro do ZARC no fim da resposta: informação, não parte do texto da IA --- */
 /* --- Aviso de resposta sem a busca na base (cota, limite ou erro) --- */
 .balao .avisoSemBase {
     margin-top: 0.75rem;
@@ -364,55 +311,6 @@
 .fontesTitulo svg {
     flex-shrink: 0;
     margin-top: 0.15em;
-}
-
-.iconeLembrete,
-.iconeNota {
-    display: inline-block;
-    margin-right: 0.15rem;
-    vertical-align: -0.15em;
-}
-
-.iconeLembrete {
-    color: var(--primary);
-}
-
-.iconeNota {
-    color: var(--text-secondary);
-}
-
-.quadroZarc {
-    margin-top: 0.75rem;
-    padding: 0.75rem 0.9rem;
-    border-left: 3px solid var(--primary);
-    border-radius: var(--radius-sm);
-    background: var(--primary-tint-weak);
-    font-size: 0.85rem;
-    font-weight: 400;
-    color: var(--text-secondary);
-    line-height: 1.45;
-}
-
-.quadroZarc ul {
-    margin: 0 0 0.5rem;
-    padding-left: 1.1rem;
-}
-
-.quadroZarc li {
-    margin-bottom: 0.25rem;
-    color: var(--text-primary);
-}
-
-.quadroZarc p {
-    margin: 0 0 0.4rem;
-}
-
-.notaZarc {
-    font-size: 0.8rem;
-}
-
-.quadroZarc .notaZarc {
-    margin: 0;
 }
 
 /* --- Perguntas restantes no dia, abaixo do título --- */
@@ -464,7 +362,7 @@
     display: none;
 }
 
-/* --- 🔊 e 👍/👎 ao lado de "CultivAI" --- */
+/* --- 🔊 e 👍/👎 ao lado do nome do assistente --- */
 .acoesMensagem {
     display: inline-flex;
     gap: 0.25rem;
@@ -497,112 +395,6 @@
 
 .sugestoes button:hover {
     background: var(--primary-tint);
-}
-
-/* --- Lembrete de perfil incompleto, no início do chat --- */
-.lembretePerfil {
-    padding: 0.75rem 1rem;
-    border-radius: var(--radius-md);
-    background: var(--primary-tint-weak);
-    color: var(--text-secondary);
-    font-size: 0.9rem;
-    line-height: 1.4;
-}
-
-.lembretePerfil a {
-    color: var(--primary-dark);
-    font-weight: 700;
-    text-decoration: underline;
-}
-
-/* --- Formulário do cultivo: a página e o arranjo dos campos dentro dos blocos (os campos, as
-   opções, os blocos e a barra de salvar vêm de components/ui) --- */
-.paginaFormulario {
-    width: 100%;
-    max-width: 900px;
-    margin: 0 auto;
-    padding: 0 var(--espaco-4) 4rem;
-}
-
-.blocosDoFormulario {
-    display: flex;
-    flex-direction: column;
-    gap: var(--espaco-5);
-}
-
-.camposDoBloco {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: var(--espaco-5);
-}
-
-.camposEmColuna {
-    display: flex;
-    flex-direction: column;
-    gap: var(--espaco-5);
-}
-
-.linhaInteira {
-    grid-column: 1 / -1;
-}
-
-/* Rótulo, "(opcional)" e dica de um grupo de campos (role="group"), no lugar do <label> */
-.rotuloGrupo {
-    display: block;
-    margin-bottom: 0.6rem;
-    color: var(--text-primary);
-    font-size: var(--texto-md);
-    font-weight: 600;
-}
-
-.opcionalGrupo {
-    color: var(--text-secondary);
-    font-weight: 400;
-}
-
-.dicaGrupo {
-    display: block;
-    margin: -0.2rem 0 0.8rem;
-    color: var(--text-secondary);
-    font-size: var(--texto-sm);
-    line-height: 1.4;
-}
-
-.linhaAcrescentar {
-    display: flex;
-    gap: var(--espaco-2);
-    margin-top: 0.8rem;
-}
-
-.erroDaLinha {
-    display: block;
-    color: var(--erro);
-    font-size: var(--texto-sm);
-    font-weight: 600;
-}
-
-/* Indicador de perfil completo, no topo do formulário do cultivo */
-.progressoPerfil {
-    margin-bottom: 2rem;
-    padding: 1rem 1.25rem;
-    border: 1px solid var(--border);
-    border-radius: var(--radius-lg);
-    background: var(--surface);
-}
-
-.barraPerfil {
-    height: 8px;
-    margin: 0.6rem 0;
-    border-radius: var(--radius-pill);
-    background: var(--border);
-    overflow: hidden;
-}
-
-.barraPerfil span {
-    display: block;
-    height: 100%;
-    background: var(--primary-fill);
-    transition: width 0.3s;
 }
 
 /* --- Lista que o botão "Conversas" abre --- */
@@ -778,8 +570,7 @@
         font-size: 1.8rem;
     }
 
-    .grade2,
-    .camposDoBloco {
+    .grade2 {
         grid-template-columns: minmax(0, 1fr);
     }
 
@@ -898,7 +689,7 @@
 }
 
 /* Impressão: só a conversa, em preto no branco. O navegador não imprime fundos por
-   padrão, e o texto branco dos balões do produtor sumiria do papel; por isso o
+   padrão, e o texto branco dos balões do estudante sumiria do papel; por isso o
    !important, já que as cores vêm de estilo inline. */
 @media print {
     .shell,
@@ -950,140 +741,6 @@
     }
 }
 
-/* --- Meus Cultivos: link de volta para a lista, no topo do formulário --- */
-.voltar {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.35rem;
-    margin-bottom: 1rem;
-    color: var(--primary-dark);
-    font-size: 0.9rem;
-    font-weight: 600;
-    text-decoration: none;
-}
-
-.voltar:hover {
-    text-decoration: underline;
-}
-
-/* --- Chat: de qual cultivo a conversa trata --- */
-.seletorCultivo {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 0.4rem;
-    min-width: 0;
-    max-width: 100%;
-    margin-top: 0.5rem;
-    color: var(--text-secondary);
-    font-size: 0.85rem;
-}
-
-.seletorCultivo > svg {
-    color: var(--primary);
-}
-
-.seletorCultivo label {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.4rem;
-    min-width: 0;
-    max-width: 100%;
-}
-
-/* No máximo 16rem, mas encolhe para caber no topo (um select não encolhe abaixo da opção mais
-   longa sem min-width: 0): com a letra aumentada, passava da tela */
-.seletorCultivo select {
-    flex: 0 1 auto;
-    min-width: 0;
-    max-width: 16rem;
-    padding: 0.3rem 0.5rem;
-    border: 1px solid var(--border);
-    border-radius: var(--radius-sm);
-    background: var(--bg);
-    color: var(--primary-dark);
-    font: inherit;
-    font-weight: 600;
-}
-
-.seletorCultivo a {
-    color: var(--primary-dark);
-    font-weight: 600;
-}
-
-/* --- Formulário do cultivo: linha do tempo das safras e etapas do plano --- */
-.linhaSafra,
-.etapaPlano {
-    display: grid;
-    gap: 0.5rem;
-    align-items: center;
-}
-
-.linhaSafra {
-    grid-template-columns: minmax(0, 1.6fr) minmax(0, 0.7fr) minmax(0, 1.2fr) auto;
-}
-
-.etapaPlano {
-    grid-template-columns: auto minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.4fr) auto;
-    padding-bottom: 0.75rem;
-    border-bottom: 1px solid var(--border);
-}
-
-.rotuloSafra {
-    display: block;
-    min-height: 1.2rem;
-    margin: 0.25rem 0 0.6rem;
-    color: var(--text-secondary);
-    font-size: 0.8rem;
-}
-
-.etapaFeita {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.35rem;
-    color: var(--text-secondary);
-    font-size: 0.85rem;
-    white-space: nowrap;
-    cursor: pointer;
-}
-
-.etapaFeita input {
-    width: 18px;
-    height: 18px;
-    accent-color: var(--primary);
-}
-
-@media (max-width: 768px) {
-    /* No celular, cada linha vira um bloco: período e ano lado a lado, a cultura embaixo */
-    .linhaSafra {
-        grid-template-columns: minmax(0, 1fr) minmax(0, 0.6fr) auto;
-    }
-
-    .linhaSafra input {
-        grid-column: 1 / 3;
-        grid-row: 2;
-    }
-
-    .etapaPlano {
-        grid-template-columns: minmax(0, 1fr) auto;
-    }
-
-    .etapaPlano input {
-        grid-column: 1 / -1;
-    }
-
-    .etapaPlano > button {
-        grid-row: 1;
-        grid-column: 2;
-    }
-}
-
-/* --- Chat: resultado do "Salvar como plano", abaixo da resposta --- */
-.bolha .avisoPlano {
-    margin: 0.4rem 8px 0;
-    font-size: 0.85rem;
-}
-
 /* Texto só para o leitor de tela (fora da vista, mas lido) */
 .somenteLeitor {
     position: absolute;
@@ -1096,37 +753,6 @@
     white-space: nowrap;
     border: 0;
 }
-
-/* --- Minha Conta: "Sair da conta" (no celular, é o único lugar dele) --- */
-/* --- Formulário do cultivo: situação de cada bloco, no cabeçalho --- */
-.situacaoBloco {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.25rem;
-    padding: 0.2rem 0.6rem;
-    border-radius: var(--radius-pill);
-    background: var(--surface);
-    color: var(--text-secondary);
-    font-size: 0.78rem;
-    font-weight: 600;
-    white-space: nowrap;
-    box-shadow: inset 0 0 0 1px var(--border);
-}
-
-.situacaoBloco[data-tipo="ok"] {
-    color: var(--primary-dark);
-}
-
-.situacaoBloco[data-tipo="falta"] {
-    color: var(--aviso);
-}
-
-.situacaoBloco[data-tipo="erro"] {
-    color: var(--erro);
-    box-shadow: inset 0 0 0 1px var(--erro-borda);
-}
-
-
 
 /* Topo compacto do chat quando a coluna é estreita: celular pequeno ou letra do aparelho
    aumentada (medido em rem, cresce junto com a letra). Com o topo inteiro, ele passava da
@@ -1143,10 +769,6 @@
 
     .chatCabecalho {
         gap: 0.3rem 0.75rem;
-    }
-
-    .ajudaSemCultivo {
-        display: none;
     }
 
     /* O campo da pergunta ocupa a linha inteira, e o microfone e o Enviar vão para baixo dele:

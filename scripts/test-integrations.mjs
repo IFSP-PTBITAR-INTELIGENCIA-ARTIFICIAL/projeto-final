@@ -5,7 +5,7 @@ async function testIntegrations() {
     try {
         const apiKey = process.env.PINECONE_API_KEY;
         if (!apiKey) throw new Error('PINECONE_API_KEY ausente no .env.local');
-        const [vec] = await gerarEmbeddings(['teste de embedding para RAG agronômico'], { tipo: 'query', apiKey });
+        const [vec] = await gerarEmbeddings(['teste de embedding para o assistente do ENADE'], { tipo: 'query', apiKey });
         console.log(`✅ Embeddings OK! Vetor gerado com ${vec.length} dimensões (esperado: ${DIMENSOES}).`);
     } catch (err) {
         console.error('❌ Embeddings falharam:', err.message);
