@@ -1,12 +1,12 @@
 import Link from "next/link";
-import { BookOpen, CircleCheck, GraduationCap, ShieldCheck, UserPlus, MessageCircle, ClipboardList } from "lucide-react";
-import { usuarioLogado } from "@/lib/sessao";
-import { NOME_DO_APP } from "@/lib/marca";
+import { BookOpen, CircleCheck, GraduationCap, ShieldCheck, MousePointerClick, MessageCircle, ClipboardList } from "lucide-react";
+import { EMAIL_DE_CONTATO, NOME_DO_APP } from "@/lib/marca";
 import Botao from "@/components/ui/Botao";
+import { LIMITE_POR_DIA } from "@/lib/limites";
 import styles from "./inicio.module.css";
 
-// Página inicial: explica o assistente a quem chega pela primeira vez, antes do login ou do
-// cadastro. Quem já entrou vê "Abrir o assistente" no lugar de "Criar conta".
+// Página inicial: explica o assistente a quem chega pela primeira vez. Não há login: o botão
+// leva direto ao chat.
 // O projeto está em desenvolvimento: o texto descreve o que a proposta prevê (Etapa 1), sem
 // prometer como pronto o que ainda não existe.
 
@@ -23,7 +23,7 @@ const RECURSOS = [
 ];
 
 const PASSOS = [
-  { icone: UserPlus, titulo: "Crie sua conta", texto: "Só nome, email e senha." },
+  { icone: MousePointerClick, titulo: "Abra o assistente", texto: "Sem cadastro e sem login: é só começar a perguntar, a qualquer hora." },
   { icone: ClipboardList, titulo: "Escolha o que quer fazer", texto: "Tirar uma dúvida, entender uma questão ou treinar com questões reais." },
   { icone: GraduationCap, titulo: "Estude com as fontes", texto: "Confira a fonte e o gabarito oficial de cada resposta e veja quais disciplinas revisar." },
 ];
@@ -32,12 +32,11 @@ const PERGUNTAS = [
   { p: "De onde vêm as respostas?", r: "De documentos indexados: provas e gabaritos de edições anteriores do ENADE (documentos públicos do INEP) e o Projeto Pedagógico do Curso (PPC). A alternativa correta vem sempre do gabarito oficial, e não da opinião da IA." },
   { p: "O assistente garante a minha nota?", r: "Não. Ele é um apoio ao estudo e pode errar. Confira sempre a fonte e o gabarito mostrados em cada resposta." },
   { p: "O assistente cria questões novas?", r: "Não. Ele usa só questões reais de provas anteriores, porque não haveria gabarito confiável para questões inventadas." },
-  { p: "Há limite de uso?", r: "Sim. Cada pessoa pode fazer até 40 perguntas por dia, porque os serviços de IA usados têm cota gratuita." },
+  { p: "Preciso criar uma conta?", r: "Não. O assistente é aberto a todos. As suas conversas ficam guardadas neste navegador, para você voltar a elas depois." },
+  { p: "Há limite de uso?", r: `Sim. Cada pessoa pode fazer até ${LIMITE_POR_DIA} perguntas por dia, porque os serviços de IA usados têm uma cota gratuita dividida entre todos os estudantes. O limite renova à meia-noite.` },
 ];
 
-export default async function Inicio() {
-  const logado = await usuarioLogado();
-  const principal = logado ? { href: "/chatbot", texto: "Abrir o assistente" } : { href: "/cadastro", texto: "Criar conta" };
+export default function Inicio() {
 
   return (
     <div className={styles.pagina}>
@@ -52,8 +51,8 @@ export default async function Inicio() {
             disciplinas do curso aquele conteúdo é trabalhado.
           </p>
           <div className={styles.botoes}>
-            <Botao href={principal.href} tamanho="g" pilula>{principal.texto}</Botao>
-            {!logado && <Botao href="/login" variante="secundario" tamanho="g" pilula>Já tenho conta</Botao>}
+            <Botao href="/chatbot" tamanho="g" pilula>Abrir o assistente</Botao>
+            <Botao href="#como-funciona" variante="secundario" tamanho="g" pilula>Como funciona</Botao>
           </div>
         </div>
       </section>
@@ -87,7 +86,7 @@ export default async function Inicio() {
           ))}
         </ol>
         <div className={styles.botoesCentro}>
-          <Botao href={principal.href} tamanho="g" pilula>{logado ? "Abrir o assistente" : "Começar agora"}</Botao>
+          <Botao href="/chatbot" tamanho="g" pilula>Começar agora</Botao>
         </div>
       </section>
 
@@ -123,7 +122,7 @@ export default async function Inicio() {
         <span>{NOME_DO_APP} · IFSP Câmpus Pirituba</span>
         <nav aria-label="Rodapé">
           <Link href="/privacidade">Privacidade</Link>
-          {!logado && <Link href="/login">Entrar</Link>}
+          <a href={`mailto:${EMAIL_DE_CONTATO}`}>Contato</a>
         </nav>
       </footer>
     </div>

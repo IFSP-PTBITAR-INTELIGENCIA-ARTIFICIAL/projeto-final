@@ -29,7 +29,7 @@ Ficam em [`casos-verificacao.json`](casos-verificacao.json), vazio até a ingest
 
 ## Acessibilidade
 
-`tests/acessibilidade.mjs` abre todas as telas, no celular e no computador, nos temas claro e escuro, e passa o axe-core com as regras WCAG 2.2 A e AA. Reprova com problema grave ou crítico. Roda no CI. À mão, com o servidor no ar e apontado para um **banco de teste** (ele cria uma conta `@exemplo.invalido`):
+`tests/acessibilidade.mjs` abre todas as telas, no celular e no computador, nos temas claro e escuro, e passa o axe-core com as regras WCAG 2.2 A e AA. Reprova com problema grave ou crítico. Roda no CI. À mão, com o servidor no ar (não grava nada no banco, mas o chat consulta o histórico ao abrir):
 
 ```bash
 npm run acessibilidade

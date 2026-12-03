@@ -8,18 +8,18 @@ export function tituloDe(pergunta: unknown): string {
     return texto.length > 60 ? `${texto.slice(0, 57)}…` : texto;
 }
 
-// A conversa que o chat mostra: a mais recente da pessoa.
-export async function conversaAtual(userId: unknown, { criar = true } = {}) {
-    const atual = await Conversa.findOne({ userId }).sort({ createdAt: -1 });
+// A conversa que o chat mostra: a mais recente do visitante.
+export async function conversaAtual(visitanteId: string, { criar = true } = {}) {
+    const atual = await Conversa.findOne({ visitanteId }).sort({ createdAt: -1 });
     if (atual || !criar) return atual;
-    return Conversa.create({ userId });
+    return Conversa.create({ visitanteId });
 }
 
-// A conversa indicada pelo navegador, se for mesmo dessa pessoa; senão, a atual.
-export async function conversaDoUsuario(userId: unknown, conversaId: unknown, { criar = true } = {}) {
+// A conversa indicada pelo navegador, se for mesmo desse visitante; senão, a atual.
+export async function conversaDoVisitante(visitanteId: string, conversaId: unknown, { criar = true } = {}) {
     if (mongoose.isValidObjectId(conversaId)) {
-        const conversa = await Conversa.findOne({ _id: conversaId, userId });
+        const conversa = await Conversa.findOne({ _id: conversaId, visitanteId });
         if (conversa) return conversa;
     }
-    return conversaAtual(userId, { criar });
+    return conversaAtual(visitanteId, { criar });
 }

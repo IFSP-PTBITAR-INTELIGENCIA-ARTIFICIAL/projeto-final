@@ -63,6 +63,10 @@
     gap: 0.5rem;
 }
 
+.temaCelular {
+    display: none;
+}
+
 /* No celular a barra lateral vira uma navegação fixa no rodapé: com 280px de
    largura ela ocupava mais de 70% de uma tela de 390px e cortava o conteúdo.
    A condição de altura cobre o celular deitado, que pode passar de 768px de largura. */
@@ -112,10 +116,16 @@
         box-shadow: none;
     }
 
-    /* "Sair" saiu da navegação do celular: um toque sem querer tirava a pessoa do app, e uma
-       ação rara ocupava 22% da barra. No celular ele fica em Minha Conta. */
+    /* No celular o tema vira só um ícone na ponta da barra: o botão com texto tomaria o
+       espaço dos links. */
     .rodape {
         display: none;
+    }
+
+    .temaCelular {
+        display: flex;
+        align-items: center;
+        flex-shrink: 0;
     }
 }
 
@@ -135,8 +145,8 @@
     }
 }
 
-/* Celular pequeno com a letra do aparelho aumentada: os cinco rótulos não cabem ("Fale conosco"
-   saía da tela) e o menu fica só com os ícones, como no celular deitado. Os rótulos continuam
+/* Celular pequeno com a letra do aparelho aumentada: os rótulos podem não caber e o menu fica
+   só com os ícones, como no celular deitado. Os rótulos continuam
    lá para o leitor de tela. Medido no próprio menu, em rem: acompanha o tamanho da letra. */
 @container navegacao (max-width: 16rem) {
     .rotulo {
