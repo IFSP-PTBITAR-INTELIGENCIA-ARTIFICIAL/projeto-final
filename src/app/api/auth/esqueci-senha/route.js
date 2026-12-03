@@ -4,12 +4,13 @@ import dbConnect from '@/lib/mongodb';
 import User from '@/models/User';
 import { normalizarEmail } from '@/lib/senha';
 import { emailConfigurado, enviarEmail } from '@/lib/email';
+import { NOME_DO_APP } from '@/lib/marca';
 import { excedeuLimite, registrarTentativa, ipDe, MINUTOS_DE_ESPERA } from '@/lib/tentativas';
 
 const VALIDADE_MIN = 30;
 
 // Mesma resposta exista a conta ou não: dizer "esse email não tem conta" permitiria
-// descobrir quem usa o CultivAI.
+// descobrir quem usa o app.
 const RESPOSTA = 'Se existir uma conta com esse email, enviamos um link para criar uma nova senha. Confira também a caixa de spam.';
 
 export async function POST(req) {
@@ -21,7 +22,7 @@ export async function POST(req) {
         if (!emailConfigurado() && process.env.NODE_ENV === 'production') {
             console.error('Recuperação de senha pedida, mas o SMTP não está configurado (SMTP_HOST, SMTP_USER, SMTP_PASS).');
             return NextResponse.json(
-                { message: 'A recuperação de senha por email ainda não está ativa. Fale com a equipe do CultivAI.' },
+                { message: 'A recuperação de senha por email ainda não está ativa. Fale com a equipe do projeto.' },
                 { status: 503 }
             );
         }
@@ -56,10 +57,10 @@ export async function POST(req) {
 
         await enviarEmail({
             para: user.email,
-            assunto: 'CultivAI: criar uma nova senha',
-            texto: `Olá, ${user.nome}!\n\nRecebemos um pedido para criar uma nova senha no CultivAI. Para continuar, abra o link abaixo (ele vale por ${VALIDADE_MIN} minutos):\n\n${link}\n\nSe não foi você, ignore este email: sua senha continua a mesma.`,
+            assunto: `${NOME_DO_APP}: criar uma nova senha`,
+            texto: `Olá, ${user.nome}!\n\nRecebemos um pedido para criar uma nova senha no ${NOME_DO_APP}. Para continuar, abra o link abaixo (ele vale por ${VALIDADE_MIN} minutos):\n\n${link}\n\nSe não foi você, ignore este email: sua senha continua a mesma.`,
             html: `<p>Olá, ${user.nome.replace(/[<>&"]/g, '')}!</p>
-<p>Recebemos um pedido para criar uma nova senha no CultivAI. O link vale por ${VALIDADE_MIN} minutos:</p>
+<p>Recebemos um pedido para criar uma nova senha no ${NOME_DO_APP}. O link vale por ${VALIDADE_MIN} minutos:</p>
 <p><a href="${link}" style="display:inline-block;padding:12px 20px;background:#15803d;color:#fff;border-radius:8px;text-decoration:none;font-weight:600">Criar nova senha</a></p>
 <p>Se não foi você, ignore este email: sua senha continua a mesma.</p>`,
         });

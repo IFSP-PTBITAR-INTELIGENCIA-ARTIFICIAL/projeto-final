@@ -13,7 +13,7 @@ dotenv.config({ path: '.env.local' });
 const args = process.argv.slice(2);
 const opcao = (nome) => { const i = args.indexOf(nome); return i >= 0 ? args[i + 1] : undefined; };
 const valoresDasOpcoes = new Set(['--namespace', '--corte', '--tamanho'].map(opcao).filter(Boolean));
-const FOLDER_PATH = args.find((a) => !a.startsWith('--') && !valoresDasOpcoes.has(a)) || './docs-embrapa';
+const FOLDER_PATH = args.find((a) => !a.startsWith('--') && !valoresDasOpcoes.has(a)) || './docs-enade';
 const NAMESPACE = opcao('--namespace') || NAMESPACE_DA_BASE;
 const CORTE = opcao('--corte') || 'caracteres';
 if (!['caracteres', 'frase'].includes(CORTE)) {
@@ -25,29 +25,16 @@ const STATE_FILE = NAMESPACE === NAMESPACE_DA_BASE ? '.ingest-state.json' : `.in
 const CHUNK_SIZE = Number(opcao('--tamanho')) || 800;
 const CHUNK_OVERLAP = 100;
 
-// Documentos cujo sentido depende de um cabeçalho que aparece uma única vez no
-// texto. Numa tabela, os trechos do meio viram linhas soltas ("GNZ 7280PRO2
-// Geneze S R S") sem nada que diga a qual nematoide cada letra se refere, e o
-// modelo pode inverter as colunas. O prefixo repete esse contexto em todos os
-// trechos do arquivo.
-const PREFIXO_TABELA_NEMATOIDES =
-    'Tabela de reação de genótipos (híbridos e cultivares) de milho aos nematoides, ' +
-    'medida pelo fator de reprodução (FR). Em cada linha: nome do genótipo, empresa e, ' +
-    'nesta ordem, a reação a Meloidogyne incognita (nematoide de galha), a Meloidogyne ' +
-    'javanica (nematoide de galha) e a Pratylenchus brachyurus (nematoide das lesões ' +
-    'radiculares). Legenda: R = resistente (FR abaixo de 10%); MR = moderadamente ' +
-    'resistente (FR entre 10% e 30%); S = suscetível (FR igual ou acima de 30%).';
-
-const PREFIXO_POR_ARQUIVO = {
-    'manejo_nematoide_soja.pdf': PREFIXO_TABELA_NEMATOIDES,
-    'milho_nematoides.pdf': PREFIXO_TABELA_NEMATOIDES,
-};
+// Contexto repetido em todos os trechos de um arquivo, quando o sentido de um trecho depende de
+// um cabeçalho que aparece uma única vez no texto (no CultivAI, a legenda de uma tabela).
+// Formato: { 'arquivo.pdf': 'texto do prefixo' }. Vazio por enquanto.
+const PREFIXO_POR_ARQUIVO = {};
 
 // Validação de variáveis de ambiente
 const host = process.env.PINECONE_INDEX_HOST?.replace(/^https?:\/\//, '');
 const pineconeApiKey = process.env.PINECONE_API_KEY;
 // O namespace acompanha o modelo de embedding (src/lib/embeddings.mjs). Os embeddings vêm do
-// Pinecone Inference, com a mesma chave do índice; até 28/10/2026 eram do Gemini.
+// Pinecone Inference, com a mesma chave do índice.
 const namespace = NAMESPACE;
 console.log(`Namespace: ${namespace}${namespace === NAMESPACE_DA_BASE ? ' (a base que o chat usa)' : ' (teste; o chat não usa)'} | corte: ${CORTE}, até ${CHUNK_SIZE} caracteres | progresso em ${STATE_FILE}`);
 
@@ -221,7 +208,7 @@ const prefixoDoArquivo = (fileName) => `${fileName.replace(/[^a-zA-Z0-9]/g, '_')
 
 // O upsert sobrescreve por id. Quando um arquivo reprocessado passa a gerar menos
 // trechos, os ids acima da nova contagem não são tocados e ficam órfãos no índice
-// com o conteúdo antigo — foi o que aconteceu com o PDF de trigo após o OCR.
+// com o conteúdo antigo (aconteceu no CultivAI com um PDF reprocessado após o OCR).
 async function removerTrechosExcedentes(fileName, total) {
     const prefixo = prefixoDoArquivo(fileName);
     const excedentes = [];
@@ -318,7 +305,7 @@ async function main() {
         } catch (err) {
             console.error(`❌ Erro ao processar "${fileName}":`, err.message);
             // Cota esgotada não é defeito do arquivo. Registrar aqui faria um PDF
-            // íntegro aparecer no relatório de problemáticos entregue ao grupo.
+            // íntegro aparecer no relatório de problemáticos.
             if (/RESOURCE_EXHAUSTED|quota|429/i.test(err.message)) {
                 console.log('   Cota da API esgotada — o PDF não tem defeito. Rode de novo quando a cota renovar.');
             } else {

@@ -5,7 +5,7 @@
 // (prefers-color-scheme). O SCRIPT_DO_TEMA roda no <head> antes da página aparecer, para não
 // piscar o tema claro antes do escuro (guia do Next: "Preventing flash before hydration").
 
-export const CHAVE_DO_TEMA = 'cultivai-tema';
+export const CHAVE_DO_TEMA = 'assistente-enade-tema';
 
 // Mesmo critério de temaInicial(), em JavaScript simples: vai como texto para o <script>.
 export const SCRIPT_DO_TEMA = `(function(){try{var t=localStorage.getItem("${CHAVE_DO_TEMA}");if(t!=="claro"&&t!=="escuro")t=window.matchMedia("(prefers-color-scheme: dark)").matches?"escuro":"claro";if(t==="escuro")document.documentElement.setAttribute("data-tema","escuro")}catch(e){}})()`;

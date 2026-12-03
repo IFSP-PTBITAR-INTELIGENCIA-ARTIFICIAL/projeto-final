@@ -4,7 +4,7 @@
 # reconhece o texto. Precisa do pacote de idioma correspondente instalado.
 #
 # Uso:
-#   .\scripts\ocr-pdf.ps1 -Pdf docs-embrapa\arquivo.pdf -Saida docs-embrapa\arquivo.txt
+#   .\scripts\ocr-pdf.ps1 -Pdf docs-enade\arquivo.pdf -Saida docs-enade\arquivo.txt
 #
 # Limitacao: so roda no Windows. O resto da ingestao e multiplataforma.
 #

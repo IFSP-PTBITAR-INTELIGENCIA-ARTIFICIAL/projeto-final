@@ -4,7 +4,7 @@ import styles from "./Selo.module.css";
 
 // Selo curto de situação ("Completo", "Falta 1", "Corrigir", "próxima"). O ícone acompanha a cor
 // em ok e erro, para a situação não depender só dela.
-// destaque: verde cheio (ex.: "próxima" no calendário de plantio)
+// destaque: verde cheio, para o item que mais importa na lista
 export type TipoSelo = "ok" | "falta" | "erro" | "neutro" | "destaque";
 
 const ICONE: Partial<Record<TipoSelo, typeof Check>> = { ok: Check, erro: AlertCircle };

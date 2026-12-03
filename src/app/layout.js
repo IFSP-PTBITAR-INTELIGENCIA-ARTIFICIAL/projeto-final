@@ -1,5 +1,6 @@
 import "../styles/globals.css";
 import { SCRIPT_DO_TEMA } from "@/lib/tema";
+import { NOME_DO_APP } from "@/lib/marca";
 
 
 import { Poppins, Roboto } from "next/font/google";
@@ -17,8 +18,8 @@ const roboto = Roboto({
 });
 
 export const metadata = {
-  title: "CultivAI",
-  description: "IA para auxílio agrícola"
+  title: NOME_DO_APP,
+  description: "Assistente de estudos para o ENADE de Análise e Desenvolvimento de Sistemas"
 };
 
 export default function RootLayout({ children }) {

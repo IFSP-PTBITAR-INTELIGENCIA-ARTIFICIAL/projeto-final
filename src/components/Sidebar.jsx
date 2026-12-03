@@ -1,20 +1,16 @@
 "use client"
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import Image from 'next/image';
-import { House, MessageCircle, Sprout, CircleUser, Mail } from 'lucide-react';
-import folha from "@/assets/leaves-of-a-plant.png";
-import { EMAIL_DO_PROJETO, linkFaleConosco } from '@/lib/faleConosco';
+import { MessageCircle, CircleUser, GraduationCap } from 'lucide-react';
+import { NOME_DO_APP } from '@/lib/marca';
 import BotaoSair from './BotaoSair';
 import BotaoTema from './BotaoTema';
 import styles from './Sidebar.module.css';
 
-// Ícones de traço (lucide), os mesmos da página inicial e do Painel: os emojis mudavam de
-// desenho em cada aparelho e davam um ar pouco sério à navegação.
+// Ícones de traço (lucide), os mesmos da página inicial: os emojis mudavam de desenho em cada
+// aparelho e davam um ar pouco sério à navegação.
 const LINKS = [
-    { href: '/painel', icone: House, rotulo: 'Início' },
     { href: '/chatbot', icone: MessageCircle, rotulo: 'Assistente' },
-    { href: '/meus-cultivos', icone: Sprout, rotulo: 'Meus Cultivos' },
     { href: '/conta', icone: CircleUser, rotulo: 'Minha Conta' },
 ];
 
@@ -25,9 +21,9 @@ export default function Sidebar() {
         <aside className={styles.sidebar}>
             <div className={styles.marca}>
                 <div style={{ background: 'var(--primary-dark-fill)', padding: '10px', borderRadius: 'var(--radius-md)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                    <Image src={folha} alt="Logo CultivAI" width={24} height={24} style={{ filter: 'brightness(0) invert(1)' }} />
+                    <GraduationCap size={24} aria-hidden="true" color="var(--white)" />
                 </div>
-                <h2 style={{ margin: 0, fontSize: '1.4rem', fontWeight: '700', color: 'var(--primary-dark)', letterSpacing: '-0.5px' }}>CultivAI</h2>
+                <h2 style={{ margin: 0, fontSize: '1.4rem', fontWeight: '700', color: 'var(--primary-dark)', letterSpacing: '-0.5px' }}>{NOME_DO_APP}</h2>
             </div>
 
             <nav className={styles.nav}>
@@ -36,10 +32,6 @@ export default function Sidebar() {
                         <Icone size={20} aria-hidden="true" className={styles.icone} /> <span className={styles.rotulo}>{rotulo}</span>
                     </Link>
                 ))}
-                {/* Para contar um problema ou uma resposta errada; o email já vai com a tela atual */}
-                <a href={linkFaleConosco(pathname)} className={styles.link} title={`Escrever para ${EMAIL_DO_PROJETO}`}>
-                    <Mail size={20} aria-hidden="true" className={styles.icone} /> <span className={styles.rotulo}>Fale conosco</span>
-                </a>
             </nav>
 
             {/* No celular some (fica em Minha Conta): ver Sidebar.module.css */}
