@@ -16,7 +16,7 @@
     "dotenv": "^17.4.2",
     "lucide-react": "^1.8.0",
     "mongoose": "^9.11.4",
-    "next": "16.4.3",
+    "next": "16.4.6",
     "react": "19.2.3",
     "react-dom": "19.2.3",
     "react-markdown": "^10.1.0",
@@ -27,7 +27,7 @@
     "@types/node": "^25.5.2",
     "@types/react": "^19.2.14",
     "eslint": "^9",
-    "eslint-config-next": "16.4.3",
+    "eslint-config-next": "16.4.6",
     "playwright": "^1.64.1",
     "typescript": "^6.0.2"
   }
