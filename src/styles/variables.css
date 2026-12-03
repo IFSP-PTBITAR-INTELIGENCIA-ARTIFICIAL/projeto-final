@@ -1,4 +1,4 @@
-/* Tokens do design system do CultivAI. Toda cor, raio, sombra e camada das telas vem daqui:
+/* Tokens do design system. Toda cor, raio, sombra e camada das telas vem daqui:
    cor escrita direto no código fica de fora da troca de tema e de ajustes de contraste. A
    exceção é o email de recuperação de senha (api/auth/esqueci-senha), porque programas de email
    não entendem variáveis de CSS. Catálogo e regras de uso: docs/design-system.md. */
@@ -8,7 +8,6 @@
      --primary-dark 11,8:1. O verde-claro #22C55E (2,28:1) saiu. */
   --primary: #15803D;
   --primary-dark: #06402B;
-  --primary-medium: #0B6B45; /* só no degradê do cartão de boas-vindas do Painel */
   /* Verdes de FUNDO, com texto branco por cima (botão principal, item ativo do menu). No tema
      claro são os mesmos verdes de cima; no escuro, --primary e --primary-dark viram verdes claros,
      para texto e ícones, e estes continuam escuros para o branco seguir legível. */
@@ -34,15 +33,13 @@
 
   --text-primary: #1F2937;
   /* 5,6:1 ou mais em todos os fundos do app. O #6B7280 de antes passava no branco (4,83:1),
-     mas não nos fundos verde-claros dos avisos e do dia de hoje no Painel (4,3:1). */
+     mas não nos fundos verde-claros dos avisos (4,3:1). */
   --text-secondary: #57606C;
 
   /* Texto e detalhes sobre o verde-escuro (cartão de boas-vindas, bloco aberto do formulário) */
   /* 95%, e não menos: sobre o --primary (cabeçalho aberto do formulário), 90% dá 4,38:1 */
   --on-dark-muted: rgba(255, 255, 255, 0.95);
   --on-dark-faint: rgba(255, 255, 255, 0.2);
-  --on-dark-subtle: rgba(255, 255, 255, 0.1);
-  --on-dark-accent: #86EFAC;
   --on-dark-hover: #E6F6EC; /* botão claro sobre o verde-escuro, ao passar o mouse (igual nos dois temas) */
 
   /* --- Estados: erro, aviso, informação ---
@@ -54,19 +51,10 @@
   --erro-fundo-forte: #FEE2E2; /* passar o mouse sobre um botão de apagar */
   --erro-borda: #FECACA;
   --aviso: #92400E;           /* texto de aviso: 7,1:1 sobre branco */
-  --aviso-forte: #B45309;     /* destaque "fecha logo" no calendário de plantio */
   --aviso-icone: #D97706;     /* ícones e filetes de aviso (não é texto) */
   --aviso-fundo: #FFFBEB;
   --aviso-borda: #FDE68A;
-  --info: #2563EB;            /* filete do aviso de chuva no Painel */
 
-  /* --- Gráficos: risco do ZARC no calendário de plantio e mapa do Painel --- */
-  --risco-20: #15803D;
-  --risco-30: #4FB06D;
-  --risco-40: #A7DBB5;
-  --risco-nenhum: #ECEFED;
-  --mapa-destaque: #A7DBB5;               /* estado com cultivo */
-  --mapa-onda: rgba(6, 64, 43, 0.25);     /* onda em volta do ponto do cultivo */
 
   /* --- Texto e espaço (em rem: crescem junto com a letra que a pessoa escolheu no aparelho) ---
      Campos de formulário ficam em 1rem ou mais: abaixo disso o iPhone dá zoom ao tocar. */
@@ -96,7 +84,7 @@
   --shadow-sm: 0 1px 2px rgba(6, 64, 43, 0.05);
   --shadow-md: 0 4px 12px rgba(6, 64, 43, 0.08);
   --shadow-lg: 0 12px 30px rgba(6, 64, 43, 0.12);
-  --shadow-strong: 0 4px 12px rgba(6, 64, 43, 0.15);     /* balão do produtor, item ativo do menu */
+  --shadow-strong: 0 4px 12px rgba(6, 64, 43, 0.15);     /* balão do estudante, item ativo do menu */
   --shadow-up: 0 -6px 12px rgba(6, 64, 43, 0.06);        /* barras presas no pé da tela */
   --shadow-float: 0 6px 18px rgba(0, 0, 0, 0.2);         /* dica flutuante */
   --shadow-primary: 0 8px 20px rgba(22, 163, 74, 0.25);  /* botão principal grande */
@@ -107,7 +95,6 @@
   --scrollbar-hover: rgba(6, 64, 43, 0.4);
 
   /* --- Camadas (z-index), da mais baixa para a mais alta --- */
-  --z-mapa: 0;
   --z-acima: 1;          /* um item sobre os vizinhos (dia de hoje no calendário) */
   --z-barra: 5;          /* barra de Salvar presa no pé do formulário */
   --z-lista: 20;         /* lista de sugestões de um campo (cidades) */
@@ -132,7 +119,6 @@
 
     --primary: #4ADE80;        /* texto, links, ícones e bordas verdes */
     --primary-dark: #A7F0BE;   /* títulos e texto sobre os fundos verde-claros */
-    --primary-medium: #166534;
     --primary-dark-fill: #14532D;
     --primary-tint-weak: rgba(74, 222, 128, 0.06);
     --primary-tint: rgba(74, 222, 128, 0.1);
@@ -155,15 +141,10 @@
     --erro-fundo-forte: #3B1C1C;
     --erro-borda: #7F1D1D;
     --aviso: #FCD34D;
-    --aviso-forte: #FBBF24;
     --aviso-icone: #F59E0B;
     --aviso-fundo: #2A2111;
     --aviso-borda: #6B4F12;
-    --info: #60A5FA;
 
-    --risco-nenhum: #26332B;
-    --mapa-destaque: #2E7D4F;
-    --mapa-onda: rgba(74, 222, 128, 0.3);
 
     --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.3);
     --shadow-md: 0 4px 12px rgba(0, 0, 0, 0.35);

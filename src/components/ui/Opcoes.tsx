@@ -1,7 +1,7 @@
 import type { InputHTMLAttributes, ReactNode, Ref } from "react";
 import styles from "./Opcoes.module.css";
 
-// Opções clicáveis (culturas, próxima safra): botões que ligam e desligam (aria-pressed), num
+// Opções clicáveis (ex.: áreas para revisar): botões que ligam e desligam (aria-pressed), num
 // grupo com nome, como pede a norma para conjuntos de opções. Quem usa decide se é uma ou
 // várias: `alternar` recebe a opção tocada.
 export default function Opcoes({ rotulo, rotuloId, opcoes, marcadas, alternar, className }: {

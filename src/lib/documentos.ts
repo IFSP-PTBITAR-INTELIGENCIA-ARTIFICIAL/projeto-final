@@ -1,26 +1,19 @@
 import catalogo from './documentos.json';
 
-// Catálogo dos PDFs da base: o Pinecone guarda só o nome do arquivo, que muitas vezes não
-// diz nada ao produtor ("pat.pdf", "ORAL11.pdf"). Documento novo entra aqui junto com a
-// ingestão — scripts/check-pdfs.mjs avisa quem estiver faltando.
-// condicao: em que situação o experimento foi feito, quando o título já diz (área irrigada,
-// Cerrado, sistema orgânico...). Vai no rótulo do trecho para a IA, que só deve aplicar o
-// resultado a quem está na mesma situação: em 03/11/2026, o estudo de área irrigada por
-// aspersão vinha em 4 das 6 perguntas do teste com personas, de produtores que não irrigam.
-type Documento = { titulo: string; url?: string; condicao?: string };
+// Catálogo dos documentos da base: o Pinecone guarda só o nome do arquivo, que não diz muito a
+// quem lê a resposta. Documento novo entra aqui junto com a ingestão (scripts/check-pdfs.mjs
+// avisa quem estiver faltando). url: link para o documento original (INEP ou IFSP).
+// Exemplo: "2021_PV_tecnologia_analise_desenvolvimento_sistemas.pdf": { "titulo": "ENADE 2021 — prova de ADS", "url": "https://..." }
+type Documento = { titulo: string; url?: string };
 const CATALOGO: Record<string, Documento> = catalogo;
 
-// Nome do documento no rótulo do trecho que vai para a IA (src/app/api/llm/route.ts), com a
-// condição do experimento quando há: "Título (condição do experimento: área irrigada...)".
-// A lista de documentos consultados, na tela, usa só o título (comTitulos, abaixo).
+// Nome do documento no rótulo do trecho que vai para a IA (src/app/api/llm/route.ts).
 export function tituloDoDocumento(arquivo: string) {
-    const doc = CATALOGO[arquivo];
-    if (!doc) return arquivo;
-    return doc.condicao ? `${doc.titulo} (condição do experimento: ${doc.condicao})` : doc.titulo;
+    return CATALOGO[arquivo]?.titulo ?? arquivo;
 }
 
 // Aplicado na leitura, não na gravação: corrigir um título no catálogo vale também para
-// as respostas já salvas. Mensagens antigas guardavam a fonte como texto simples.
+// as respostas já salvas.
 export function comTitulos(fontes: unknown) {
     if (!Array.isArray(fontes)) return fontes;
     return fontes.map((f) => {

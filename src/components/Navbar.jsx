@@ -1,12 +1,11 @@
 "use client"
 
-import Image from "next/image";
-import folha from "@/assets/leaves-of-a-plant.png";
 import Link from "next/link";
-import { useState } from "react";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname } from "next/navigation";
+import { GraduationCap } from "lucide-react";
 import Botao from "@/components/ui/Botao";
 import BotaoTema from "@/components/BotaoTema";
+import { NOME_DO_APP } from "@/lib/marca";
 import styles from "./Navbar.module.css";
 
 // Seções da página inicial (src/app/(public)/page.js)
@@ -18,16 +17,7 @@ const SECOES = [
 ];
 
 export default function Navbar() {
-
-  const [menuAberto, setMenuAberto] = useState(false)
-  const router = useRouter()
   const naInicial = usePathname() === "/"
-
-  function redefinirFormulario() {
-    localStorage.removeItem("cultivAI_user_input")
-    router.push("/meus-cultivos")
-    setMenuAberto(false)
-  }
 
   return (
     <nav className={styles.topo}>
@@ -35,9 +25,9 @@ export default function Navbar() {
       {/* LOGO: o nome some da vista quando falta espaço (ver .marcaTexto), mas segue como nome do link */}
       <Link href="/" className={styles.marca}>
         <span className={styles.logo}>
-          <Image src={folha} alt="" width={28} height={28} style={{ filter: 'brightness(0) invert(1)' }} />
+          <GraduationCap size={28} aria-hidden="true" color="var(--white)" />
         </span>
-        <span className={styles.marcaTexto}>CultivAI</span>
+        <span className={styles.marcaTexto}>{NOME_DO_APP}</span>
       </Link>
 
       {naInicial && (
@@ -46,7 +36,6 @@ export default function Navbar() {
         </div>
       )}
 
-      {/* NAVIGATION / RIGHT UTILS */}
       <div className={styles.acoes}>
         <BotaoTema variante="discreto" apenasIcone />
         <Link href="/login" className={styles.entrar}>Entrar</Link>

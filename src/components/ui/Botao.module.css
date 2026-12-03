@@ -1,6 +1,6 @@
 /* Botão do design system (components/ui/Botao.tsx). Cores e raios vêm de styles/variables.css.
    Os seletores levam duas classes (.botao.variante) de propósito: assim vencem as regras de link
-   das páginas (ex.: ".painel a { color: ... }", uma classe e um elemento), que tingiam o texto
+   das páginas (ex.: ".pagina a { color: ... }", uma classe e um elemento), que tingiam o texto
    do botão quando ele é um link. */
 .botao {
     display: inline-flex;
@@ -20,7 +20,7 @@
 .botao.botao {
     letter-spacing: normal;
     text-decoration: none;
-    /* Não herda as maiúsculas de onde estiver (ex.: a linha "CULTIVAI" abaixo da resposta) */
+    /* Não herda as maiúsculas de onde estiver (ex.: a linha com o nome do app abaixo da resposta) */
     text-transform: none;
 }
 
@@ -150,7 +150,7 @@
     background: var(--erro-fundo);
 }
 
-/* Sobre o verde-escuro (cartão de boas-vindas do Painel) */
+/* Sobre o verde-escuro */
 .botao.claro {
     background: var(--white);
     color: var(--primary-dark-fill);

@@ -5,7 +5,7 @@ import styles from "./Botao.module.css";
 
 // Botão do design system (docs/design-system.md). Com href vira link (<Link>; <a> para endereço
 // externo ou mailto:), com a mesma aparência; sem href, <button type="button">.
-// Sem hooks: funciona também nas páginas que são componentes de servidor (Painel, Meus Cultivos).
+// Sem hooks: funciona também nas páginas que são componentes de servidor (como a página inicial).
 export type VarianteBotao = "principal" | "secundario" | "neutro" | "discreto" | "perigo" | "perigoDiscreto" | "claro";
 export type TamanhoBotao = "p" | "m" | "g";
 

@@ -43,5 +43,6 @@ next-env.d.ts
 .ingest-state.json
 .ingest-state-*.json
 
-# base de PDFs da Embrapa: copiada manualmente, pesada demais para o repo
-docs-embrapa/
+# provas do ENADE e PPC: baixados à mão das fontes oficiais (links no README). Ficam fora do
+# repositório por causa do tamanho e das condições de uso (o site do INEP usa CC BY-ND 3.0).
+docs-enade/
