@@ -7,6 +7,7 @@ import { Entrada } from "@/components/ui/Campo"
 import Botao from "@/components/ui/Botao"
 import Aviso from "@/components/ui/Aviso"
 import { CHAVE_EMAIL_CADASTRADO } from "@/lib/cadastro"
+import { NOME_DO_APP } from "@/lib/marca"
 import { REGRA_SENHA, problemaNaSenha } from "@/lib/senha"
 import styles from "../conta.module.css"
 
@@ -103,7 +104,7 @@ export default function FormularioCadastro() {
               <input ref={privacidadeRef} type="checkbox" checked={aceitou} onChange={(e) => { setAceitou(e.target.checked); setErro(null) }}
                 aria-invalid={invalido("privacidade") || undefined} />
               <span>
-                Li e concordo com o <Link href="/privacidade" target="_blank">aviso de privacidade</Link>, que explica quais dados o CultivAI guarda e para quê.
+                Li e concordo com o <Link href="/privacidade" target="_blank">aviso de privacidade</Link>, que explica quais dados o {NOME_DO_APP} guarda e para quê.
               </span>
             </label>
 

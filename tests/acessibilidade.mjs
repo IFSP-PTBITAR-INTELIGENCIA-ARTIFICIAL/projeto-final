@@ -1,10 +1,10 @@
-// Checagem automática de acessibilidade (axe-core) nas telas do CultivAI, em celular e
+// Checagem automática de acessibilidade (axe-core) nas telas do app, em celular e
 // computador. Roda no CI a cada PR e também à mão:
 //
 //   npm run build && npm start          (ou npm run dev; num banco de teste, nunca no de produção)
 //   npm run acessibilidade              (outro terminal)
 //
-// Cria uma conta de teste (email @exemplo.invalido) e um cultivo nela. Por isso precisa de um
+// Cria uma conta de teste (email @exemplo.invalido). Por isso precisa de um
 // banco de teste: no CI é um MongoDB descartável; à mão, aponte MONGODB_URI para um banco local.
 //
 // Reprova (código 1) com problema "grave" ou "crítico" das regras WCAG 2.2 A e AA. Os de impacto
@@ -42,26 +42,12 @@ async function criarConta() {
     const login = await fetch(`${BASE}/api/auth/login`, { method: 'POST', headers: json, body: JSON.stringify({ email, senha }) });
     const token = login.headers.get('set-cookie')?.match(/authToken=([^;]+)/)?.[1];
     if (!token) throw new Error(`Login falhou (${login.status})`);
-    const cultivo = await fetch(`${BASE}/api/cultivos`, {
-        method: 'POST', headers: { ...json, Cookie: `authToken=${token}` },
-        body: JSON.stringify({ nome: 'Sítio de teste', estado: 'MG', cidade: 'Uberlândia', codigoMunicipio: '3170206' }),
-    });
-    const dados = await cultivo.json().catch(() => ({}));
-    const id = dados.cultivo?._id ?? dados._id ?? dados.id;
-    if (!cultivo.ok || !id) throw new Error(`Cadastro do cultivo falhou (${cultivo.status})`);
-    return { token, cultivoId: id };
+    return token;
 }
 
 // Cada tela: endereço, se precisa de login e os estados a conferir. Um estado é uma ação na
-// página (abrir um bloco, uma lista); null é a página como ela abre.
-function telas(cultivoId) {
-    const blocos = ['localizacao', 'solo', 'historico', 'objetivo', 'plano'].map((bloco) => ({
-        nome: `bloco ${bloco}`,
-        acao: async (p) => {
-            const botao = p.locator(`#secao-${bloco} button`);
-            if ((await botao.getAttribute('aria-expanded')) !== 'true') await botao.click();
-        },
-    }));
+// página (abrir uma lista); null é a página como ela abre.
+function telas() {
     return [
         { url: '/', estados: [null] },
         { url: '/login', estados: [null] },
@@ -69,16 +55,12 @@ function telas(cultivoId) {
         { url: '/esqueci-senha', estados: [null] },
         { url: '/redefinir-senha', estados: [null] },
         { url: '/privacidade', estados: [null] },
-        { url: '/painel', logado: true, estados: [null] },
         {
             url: '/chatbot', logado: true, estados: [
                 null,
                 { nome: 'lista de conversas', acao: (p) => p.getByRole('button', { name: 'Conversas anteriores' }).click() },
             ],
         },
-        { url: '/meus-cultivos', logado: true, estados: [null] },
-        { url: '/meus-cultivos/novo', logado: true, estados: blocos },
-        { url: `/meus-cultivos/${cultivoId}`, nomeCurto: '/meus-cultivos/[id]', logado: true, estados: [null] },
         { url: '/conta', logado: true, estados: [null] },
     ];
 }
@@ -99,7 +81,7 @@ async function abrirNavegador() {
 }
 
 (async () => {
-    const { token, cultivoId } = await criarConta();
+    const token = await criarConta();
     const navegador = await abrirNavegador();
     const achados = [];
     let conferidas = 0;
@@ -108,7 +90,7 @@ async function abrirNavegador() {
             const contexto = await navegador.newContext({ ...opcoes, locale: 'pt-BR' });
             await contexto.addCookies([{ name: 'authToken', value: token, url: BASE, httpOnly: true }]);
             const pagina = await contexto.newPage();
-            for (const t of telas(cultivoId)) {
+            for (const t of telas()) {
                 for (const estado of t.estados) {
                     // O cookie vale para as duas; nas públicas, a pessoa estaria sem login.
                     if (!t.logado) await contexto.clearCookies();
@@ -118,10 +100,8 @@ async function abrirNavegador() {
                     await pagina.waitForSelector('[aria-busy="true"]', { state: 'detached', timeout: 15000 }).catch(() => {});
                     await pagina.evaluate(() => document.querySelector('nextjs-portal')?.remove());
                     if (estado) await estado.acao(pagina);
-                    // A barra de Salvar do formulário fica presa no pé da tela e, conforme a rolagem,
-                    // passa por cima de botões do formulário, que o axe conta como alvos "cobertos".
-                    // Acontecia ou não conforme a altura da tela e a fonte do sistema (no Linux do
-                    // CI, sim). No fim da página a barra fica no seu lugar, depois do formulário.
+                    // No fim da página, elementos presos no pé da tela (barras de ação) ficam no seu
+                    // lugar e não cobrem botões, que o axe contaria como alvos "cobertos".
                     await pagina.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
                     await transicoesTerminadas(pagina);
                     const resultado = await new AxeBuilder({ page: pagina }).withTags(REGRAS).analyze();

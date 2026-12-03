@@ -29,7 +29,7 @@ export function exigirBancoDeTeste(uri, args = process.argv) {
     }
     console.error(`O teste usaria o banco ${descreverBanco(uri)}, que não é local (o .env.local aponta para a produção).
 Rode com o banco de teste, o mesmo que o servidor usa, por exemplo:
-  MONGODB_URI=mongodb://127.0.0.1:27999/cultivai npm run cenarios-chat
+  MONGODB_URI=mongodb://127.0.0.1:27999/projeto-final-ia npm run acessibilidade
 Para rodar na produção de propósito, acrescente --producao.`);
     process.exit(1);
 }
