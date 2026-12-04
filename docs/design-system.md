@@ -10,11 +10,14 @@ Cores, raios, sombras e camadas das telas saem dos tokens de [`src/styles/variab
 
 ## Cores
 
+A paleta é a do Instituto Federal: verde **#2F9E41** e vermelho **#CD191E**, as cores da marca dos IFs. O verde oficial com texto branco dá só 3,45:1, abaixo dos 4,5:1 que o texto pede. Por isso ele fica só no fundo do ícone do app (`--marca`), onde basta 3:1. Texto, links e botões usam verdes mais escuros do mesmo tom. O vermelho passa (5,59:1) e é o dos erros e das ações de apagar.
+
 | Token | Para quê |
 | --- | --- |
 | `--primary` | Texto, links, ícones e bordas verdes. Como fundo, use `--primary-fill` |
 | `--primary-dark` | Títulos e texto sobre fundo verde-claro. Como fundo, use `--primary-dark-fill` |
-| `--primary-fill` / `--primary-dark-fill` | Verdes de **fundo** com texto branco por cima: botão principal, item ativo do menu, cabeçalho aberto de um `Bloco`. Branco sobre eles: 5,02:1 e 11,8:1 (no escuro, 9,1:1) |
+| `--primary-fill` / `--primary-dark-fill` | Verdes de **fundo** com texto branco por cima: botão principal, item ativo do menu, cabeçalho aberto de um `Bloco`. Branco sobre eles: 5,41:1 e 10:1 (nos dois temas) |
+| `--marca` | Verde oficial do IF, só atrás do ícone branco do app (Navbar, menu lateral). **Nunca em texto** nem atrás de texto |
 | `--primary-tint-weak` / `--primary-tint` / `--primary-tint-strong` | Fundos verde-claros em transparência: dica, item marcado, passar o mouse |
 | `--primary-line` | Borda de aviso de sucesso e de item marcado |
 | `--primary-soft` | Fundo verde-claro opaco (ícone redondo, faixas) |
@@ -23,8 +26,8 @@ Cores, raios, sombras e camadas das telas saem dos tokens de [`src/styles/variab
 | `--border` / `--placeholder` | Bordas e divisórias / esboço da tela enquanto carrega |
 | `--text-primary` / `--text-secondary` | Texto principal (14:1) / texto de apoio (5,6:1 ou mais em todos os fundos) |
 | `--on-dark-muted` / `--on-dark-faint` / `--on-dark-subtle` / `--on-dark-accent` / `--on-dark-hover` | Texto e detalhes sobre o verde-escuro / fundo do botão claro ao passar o mouse |
-| `--erro` | Texto de erro e de ação de apagar (6,47:1) |
-| `--erro-forte` / `--erro-fill` | Fundo e borda de botão de apagar (texto branco: 4,83:1) / o mesmo botão ao passar o mouse (6,47:1) |
+| `--erro` | Texto de erro e de ação de apagar, no vermelho do IF (5,59:1 sobre branco, 5,11:1 sobre `--erro-fundo`) |
+| `--erro-forte` / `--erro-fill` | Fundo e borda de botão de apagar (texto branco: 5,59:1) / o mesmo botão ao passar o mouse (7,69:1) |
 | `--erro-fundo` / `--erro-fundo-forte` / `--erro-borda` | Fundo de aviso de erro / passar o mouse / borda |
 | `--aviso` / `--aviso-forte` | Texto de aviso (7,1:1) / destaque "fecha logo" no calendário |
 | `--aviso-icone` / `--aviso-fundo` / `--aviso-borda` | Ícones e filetes de aviso (não é texto) / fundo / borda |
@@ -38,7 +41,7 @@ O botão de tema (`src/components/BotaoTema.jsx`) fica no topo das páginas púb
 
 **A regra que faz o tema funcionar:** no escuro, `--primary` e `--primary-dark` viram verdes claros, para texto. Por isso, um fundo verde com texto branco por cima usa `--primary-fill` ou `--primary-dark-fill`, nunca `--primary` ou `--primary-dark`. Da mesma forma, um cartão usa `--surface`, e não `--white`: o `--white` é o branco fixo do texto sobre os fundos coloridos.
 
-**Imagens com cor própria** não enxergam os tokens. Uma imagem com cores fixas precisa de uma versão para cada tema.
+**Imagens com cor própria** não enxergam os tokens. Uma imagem com cores fixas precisa de uma versão para cada tema. A exceção é o ícone do app (`src/app/icon.svg`): o fundo verde e a lista branca funcionam nos dois temas.
 
 **Quem confere:** `npm run acessibilidade` passa por todas as telas também no tema escuro.
 

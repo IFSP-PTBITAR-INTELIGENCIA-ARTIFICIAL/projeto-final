@@ -1,6 +1,6 @@
 import "../styles/globals.css";
 import { SCRIPT_DO_TEMA } from "@/lib/tema";
-import { NOME_DO_APP } from "@/lib/marca";
+import { DESCRICAO_DO_APP, NOME_DO_APP } from "@/lib/marca";
 
 
 import { Poppins, Roboto } from "next/font/google";
@@ -19,7 +19,7 @@ const roboto = Roboto({
 
 export const metadata = {
   title: NOME_DO_APP,
-  description: "Assistente de estudos para o ENADE de Análise e Desenvolvimento de Sistemas"
+  description: DESCRICAO_DO_APP
 };
 
 export default function RootLayout({ children }) {
