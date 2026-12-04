@@ -59,6 +59,9 @@ scripts/
   check-pdfs.mjs            → checagem local dos PDFs antes de ingerir (não gasta cota)
   ingest-pdfs.mjs           → extrai o texto, gera os embeddings e indexa no Pinecone (ainda com o corte por tamanho do CultivAI)
   ocr-pdf.ps1               → texto de um PDF com a camada de texto corrompida (só Windows)
+  extrair-texto-pdf.py      → texto das provas e padrões de resposta, com as colunas na ordem e as fontes decodificadas
+  extrair-questoes.mjs      → provas em questões, com gabarito e padrão de resposta (docs-enade/dados/questoes.json)
+  extrair-disciplinas.mjs   → planos de ensino do PPC em disciplinas (docs-enade/dados/disciplinas.json)
   remover-documento.mjs     → tira um documento da base
   verify-ingest.mjs         → consulta avulsa ao Pinecone
   test-integrations.mjs     → testa embeddings, Pinecone e Groq
@@ -114,12 +117,40 @@ Organização local de `docs-enade/`:
 
 ```
 docs-enade/
-  provas/                          2008, 2011, 2014, 2017, 2021
+  provas/                          2008, 2011, 2014, 2017, 2021 (PDF e o .txt gerado ao lado)
   gabaritos/
-  padrao-respostas-discursivas/
-  ppc/                             PPC de 2023
+  padrao-respostas-discursivas/    (PDF e .txt)
+  ppc/                             PPC de 2023 (PDF e o .txt do OCR)
+  dados/                           questoes.json e disciplinas.json, gerados pelos scripts abaixo
   Portaria-inep-169-2026-04-14.pdf
 ```
+
+### Preparando os dados
+
+Os PDFs não dão texto limpo direto: as provas têm duas colunas, as de 2014 e 2017 usam fontes sem o mapa de caracteres (a extração devolve "Ă" no lugar de "a"), a questão 31 de 2021 é imagem e o PPC é todo digitalizado. Os passos abaixo geram, ao lado de cada PDF, um `.txt` com as páginas separadas por form feed, que a ingestão e os extratores usam no lugar do PDF. Tudo isso fica fora do git, como os PDFs.
+
+Precisa de **Windows** (a decodificação usa as fontes Calibri e Courier New instaladas, e o OCR usa o do Windows) e de **Python 3.10+**:
+
+```bash
+python -m pip install pdfminer.six fonttools
+
+# 1. OCR do que é imagem: o PPC inteiro e a prova de 2021 (do .ocr.txt, o passo 2 usa só as páginas sem texto)
+powershell -File scripts/ocr-pdf.ps1 -Pdf "docs-enade/ppc/PPC - PLANO PEDAGÓGICO DE CURSO.pdf" -Saida "docs-enade/ppc/PPC - PLANO PEDAGÓGICO DE CURSO.txt"
+powershell -File scripts/ocr-pdf.ps1 -Pdf docs-enade/provas/2021_PV_tecnologia_analise_desenvolvimento_sistemas.pdf -Saida docs-enade/provas/2021_PV_tecnologia_analise_desenvolvimento_sistemas.ocr.txt
+
+# 2. Texto das provas e dos padrões de resposta (os gabaritos são lidos direto do PDF)
+python scripts/extrair-texto-pdf.py docs-enade/provas/*.pdf docs-enade/padrao-respostas-discursivas/*.pdf
+
+# 3. Questões e disciplinas
+npm run extrair-questoes      # → docs-enade/dados/questoes.json
+npm run extrair-disciplinas   # → docs-enade/dados/disciplinas.json
+```
+
+Cada extrator termina com um relatório do que achou e do que precisa de revisão à mão.
+
+**`questoes.json`**: 200 questões (40 por edição: 35 objetivas e 5 discursivas). Cada uma traz edição, número, tipo, componente (formação geral ou específico), conjunto (`indice` ou `teste`), enunciado, alternativas, gabarito oficial (ou anulada) e padrão de resposta das discursivas. O campo `revisar` aponta o que conferir no PDF: alternativas em figura ou em código, que não se separam do enunciado, e as questões que vêm do OCR. As discursivas 9 e 10 de 2008 (formação geral) não têm padrão de resposta no arquivo do INEP.
+
+**`disciplinas.json`**: as 40 disciplinas obrigatórias do PPC, com código, semestre, aulas, uso de laboratório, conhecimentos essenciais, ementa, objetivos, conteúdo programático e bibliografias. Nome, código, semestre e aulas vêm da estrutura curricular, copiada no script; o resto vem do OCR e pode ter erros de leitura.
 
 ## Variáveis de ambiente
 
