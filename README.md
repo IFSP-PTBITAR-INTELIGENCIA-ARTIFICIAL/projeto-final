@@ -21,8 +21,7 @@ A base está indexada (ver [A base do chat](#a-base-do-chat)): as 120 questões 
 Ainda falta:
 
 1. **Modos do assistente:** tirar dúvidas, explicar uma questão e treino. Hoje o modelo às vezes explica um conceito com o conhecimento próprio quando a base não o cobre, o que as instruções proíbem.
-2. **Busca por tema:** a busca é só semântica, e uma questão cujo texto é quase todo figura ou código pode não aparecer (a de terceira forma normal de 2011 não aparece para "normalização"). Um resumo do tema de cada questão, gravado junto, deve resolver.
-3. **Módulo de avaliação:** cada configuração (modelo × sem RAG × RAG só com provas × RAG com provas e PPC), com as edições de teste (2017 e 2021) fora do índice.
+2. **Módulo de avaliação:** cada configuração (modelo × sem RAG × RAG só com provas × RAG com provas e PPC), com as edições de teste (2017 e 2021) fora do índice.
 
 ## Stack
 
@@ -59,6 +58,7 @@ src/
     limites.ts                limites por visitante e por rede, e as mensagens de limite
     marca.js                  nome do app e email de contato
 scripts/
+  gerar-temas.mjs           → tema, palavras-chave e disciplinas de cada questão, para a busca (docs-enade/dados/temas.json)
   ingerir-base.mjs          → monta a base do chat no Pinecone (questões, disciplinas, PPC e portaria)
   ocr-pdf.ps1               → texto de um PDF com a camada de texto corrompida (só Windows)
   extrair-texto-pdf.py      → texto das provas e padrões de resposta, com as colunas na ordem e as fontes decodificadas
@@ -145,6 +145,9 @@ python scripts/extrair-texto-pdf.py docs-enade/provas/*.pdf docs-enade/padrao-re
 # 3. Questões e disciplinas
 npm run extrair-questoes      # → docs-enade/dados/questoes.json
 npm run extrair-disciplinas   # → docs-enade/dados/disciplinas.json
+
+# 4. Tema de cada questão (usa a cota da Groq; rodar de novo só gera o que falta)
+npm run gerar-temas           # → docs-enade/dados/temas.json
 ```
 
 Cada extrator termina com um relatório do que achou e do que precisa de revisão à mão.
@@ -153,13 +156,15 @@ Cada extrator termina com um relatório do que achou e do que precisa de revisã
 
 **`disciplinas.json`**: as 40 disciplinas obrigatórias do PPC, com código, semestre, aulas, uso de laboratório, conhecimentos essenciais, ementa, objetivos, conteúdo programático e bibliografias. Nome, código, semestre e aulas vêm da estrutura curricular, copiada no script; o resto vem do OCR e pode ter erros de leitura.
 
+**`temas.json`**: para cada uma das 120 questões do índice, um modelo da Groq (`openai/gpt-oss-120b`) escreve o tema em uma frase, palavras-chave com siglas e sinônimos e até 3 disciplinas do PPC que tratam do assunto. O modelo não recebe o gabarito e as instruções pedem para não resolver a questão, mas quando a questão pergunta "que conceito é esse?" o conceito é o próprio assunto e aparece no tema (herança na 12 de 2008, plano de contingência na 12 de 2014): não mostre o tema ao estudante antes da resposta, como o gabarito. Serve para a busca achar a questão pelo assunto mesmo quando o texto dela é quase todo figura ou código: a de terceira forma normal de 2011 é, no texto extraído, uma lista de entidades e colunas, sem a palavra "normalização".
+
 ### A base do chat
 
-`npm run ingerir` monta a base no Pinecone, no namespace `enade-llama`. Sem opções, só mostra o que seria gravado e não gasta cota; `npm run ingerir -- --gravar` gera os embeddings e grava. Precisa dos dois JSON acima e do `.txt` do PPC. Rode de novo sempre que eles mudarem: cada trecho tem um id fixo, então gravar de novo sobrescreve, e o que deixou de existir é apagado.
+`npm run ingerir` monta a base no Pinecone, no namespace `enade-llama`. Sem opções, só mostra o que seria gravado e não gasta cota; `npm run ingerir -- --gravar` gera os embeddings e grava. Precisa dos JSON acima e do `.txt` do PPC (sem `temas.json`, grava as questões sem o tema e avisa). Rode de novo sempre que eles mudarem: cada trecho tem um id fixo, então gravar de novo sobrescreve, e o que deixou de existir é apagado.
 
 | Trechos | Quantos | Rótulo (o que a IA usa para citar) |
 |---|---|---|
-| Questões de 2008, 2011 e 2014, uma por trecho, com alternativas e gabarito oficial ou padrão de resposta | 120 | "ENADE 2014, questão 12" |
+| Questões de 2008, 2011 e 2014, uma por trecho, com tema, palavras-chave e disciplinas ligadas, alternativas e gabarito oficial ou padrão de resposta | 120 | "ENADE 2014, questão 12" |
 | Disciplinas do PPC, uma por trecho, e a matriz curricular (as disciplinas de cada semestre) | 41 | "PPC do curso de ADS do IFSP Pirituba, disciplina Estruturas de Dados" |
 | Resto do PPC (perfil do egresso, objetivos, avaliação, estágio...), em trechos de frases inteiras | 166 | "PPC do curso de ADS do IFSP Pirituba" |
 | Portaria INEP nº 169/2026, com as diretrizes da prova de ADS a partir de 2026 | 6 | "Portaria INEP nº 169/2026" |

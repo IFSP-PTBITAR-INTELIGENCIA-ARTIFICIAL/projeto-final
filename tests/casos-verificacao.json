@@ -4,6 +4,7 @@
     "pergunta": "texto da pergunta, como um estudante escreveria",
     "fontesAceitas": ["nome-do-arquivo.pdf que deve aparecer nos resultados"],
     "foraDoTema": "opcional: true quando nenhum trecho pode passar do limiar (pergunta sem relação com o ENADE)",
+    "trechoEsperado": "opcional: id de um trecho que tem de estar entre os resultados, acima do limiar (questao-2011-Q23, disciplina-PTBEDDA); com ele, fontesAceitas não é usado",
     "observacao": "opcional: por que esse caso existe",
     "falhaConhecida": "opcional: motivo de uma falha já documentada (não derruba a suíte)"
   },
@@ -39,6 +40,23 @@
     {
       "pergunta": "como funciona o estágio no curso de ADS?",
       "fontesAceitas": ["PPC - PLANO PEDAGÓGICO DE CURSO.pdf"]
+    },
+    {
+      "pergunta": "questão do enade sobre normalização",
+      "trechoEsperado": "questao-2011-Q23",
+      "observacao": "o texto da questão 23 de 2011 é quase todo o diagrama e não tem a palavra normalização; só o tema gerado a faz aparecer"
+    },
+    {
+      "pergunta": "terceira forma normal",
+      "trechoEsperado": "questao-2011-Q23"
+    },
+    {
+      "pergunta": "exercício de tautologia em lógica",
+      "trechoEsperado": "questao-2011-Q19"
+    },
+    {
+      "pergunta": "plano de contingência em segurança da informação",
+      "trechoEsperado": "questao-2014-Q12"
     },
     {
       "pergunta": "qual a receita de bolo de cenoura?",

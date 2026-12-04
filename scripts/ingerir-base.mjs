@@ -8,8 +8,10 @@
 // Entram na base, cada um com um rótulo que diz de onde veio ("ENADE 2014, questão 12"):
 //   1. As questões das edições do índice (2008, 2011, 2014), uma por trecho, com as alternativas e
 //      o gabarito oficial (ou o padrão de resposta, nas discursivas). Vêm de
-//      docs-enade/dados/questoes.json (npm run extrair-questoes). As edições de teste (2017 e
-//      2021) ficam de fora: servem para medir se o assistente generaliza (README, "Fontes").
+//      docs-enade/dados/questoes.json (npm run extrair-questoes), com o tema, as palavras-chave
+//      e as disciplinas de docs-enade/dados/temas.json (npm run gerar-temas) no começo. As
+//      edições de teste (2017 e 2021) ficam de fora: servem para medir se o assistente
+//      generaliza (README, "Fontes").
 //   2. As disciplinas do PPC, uma por trecho, e a matriz curricular (as disciplinas de cada
 //      semestre), de docs-enade/dados/disciplinas.json (npm run extrair-disciplinas).
 //   3. O resto do PPC (perfil do egresso, objetivos, avaliação, estágio...), em trechos de
@@ -57,10 +59,30 @@ const COMPONENTE = { geral: 'formação geral', especifico: 'componente específ
 
 function trechosDasQuestoes() {
     const { questoes } = lerJson('questoes.json', 'npm run extrair-questoes');
-    return questoes.filter((q) => q.conjunto === 'indice').map((q) => {
+    // Tema, palavras-chave e disciplinas de cada questão (npm run gerar-temas). Vão no começo do
+    // trecho, para a busca achar a questão pelo assunto mesmo quando o texto dela é quase todo
+    // figura ou código. Sem o arquivo, as questões entram só com o texto.
+    const arquivoDeTemas = path.join(PASTA, 'dados', 'temas.json');
+    const temas = fs.existsSync(arquivoDeTemas) ? JSON.parse(fs.readFileSync(arquivoDeTemas, 'utf-8')) : {};
+    const { disciplinas } = lerJson('disciplinas.json', 'npm run extrair-disciplinas');
+    const nomeDa = Object.fromEntries(disciplinas.map((d) => [d.codigo, `${d.nome} (${d.semestre}º semestre)`]));
+    const indice = questoes.filter((q) => q.conjunto === 'indice');
+    const semTema = indice.filter((q) => !temas[q.id]).map((q) => q.id);
+    if (semTema.length) console.warn(`⚠️  ${semTema.length} questão(ões) sem tema (npm run gerar-temas): ${semTema.slice(0, 8).join(', ')}${semTema.length > 8 ? '...' : ''}`);
+
+    return indice.map((q) => {
         const nome = q.tipo === 'discursiva' ? `questão discursiva ${q.numero}` : `questão ${q.numero}`;
         const rotulo = `ENADE ${q.ano}, ${nome}`;
-        const partes = [`${rotulo} (${q.tipo}, ${COMPONENTE[q.componente] ?? q.componente}), prova de ADS`, q.enunciado.trim()];
+        const tema = temas[q.id];
+        const partes = [`${rotulo} (${q.tipo}, ${COMPONENTE[q.componente] ?? q.componente}), prova de ADS`];
+        if (tema) {
+            partes.push([
+                `Tema (resumo automático): ${tema.tema}`,
+                `Palavras-chave: ${tema.palavrasChave.join(', ')}`,
+                ...(tema.disciplinas.length ? [`Disciplinas do curso que tratam do assunto: ${tema.disciplinas.map((c) => nomeDa[c] ?? c).join('; ')}`] : []),
+            ].join('\n'));
+        }
+        partes.push(q.enunciado.trim());
         if (q.alternativas) {
             partes.push(Object.entries(q.alternativas).map(([letra, texto]) => `${letra}) ${texto}`).join('\n'));
         }
@@ -81,6 +103,7 @@ function trechosDasQuestoes() {
                 tipo: 'questao', fonte: q.fonte, pagina: q.pagina, rotulo,
                 ano: q.ano, numero: q.numero, tipoDaQuestao: q.tipo, componente: q.componente,
                 ...(q.gabarito ? { gabarito: q.gabarito } : {}), anulada: Boolean(q.anulada),
+                ...(tema?.disciplinas.length ? { disciplinas: tema.disciplinas } : {}),
             },
         };
     });
