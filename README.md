@@ -1,4 +1,6 @@
-# Assistente de Estudos para o ENADE
+# Gabarita: assistente de estudos para o ENADE
+
+No ar em **https://gabarita-ifsp.vercel.app**.
 
 Projeto final da disciplina de Inteligência Artificial (PTBITAR) do IFSP Câmpus Pirituba. É um chat que ajuda estudantes de Análise e Desenvolvimento de Sistemas (ADS) a estudar para o ENADE:
 

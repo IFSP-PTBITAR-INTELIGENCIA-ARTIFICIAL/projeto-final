@@ -1,25 +1,31 @@
 /* Tokens do design system. Toda cor, raio, sombra e camada das telas vem daqui:
    cor escrita direto no código fica de fora da troca de tema e de ajustes de contraste. A
-   exceção é o email de recuperação de senha (api/auth/esqueci-senha), porque programas de email
-   não entendem variáveis de CSS. Catálogo e regras de uso: docs/design-system.md. */
+   exceção é o ícone do app (src/app/icon.svg), uma imagem com cores fixas. Catálogo e regras
+   de uso: docs/design-system.md.
+
+   Paleta do Instituto Federal: verde #2F9E41 e vermelho #CD191E, as cores da marca dos IFs. O
+   verde oficial dá só 3,45:1 com texto branco (o mínimo para texto é 4,5:1): fica no fundo do
+   ícone do app (--marca), onde basta 3:1. Texto, links e botões usam verdes mais escuros do
+   mesmo tom. */
 :root {
   /* --- Verde, a cor da marca ---
-     Contraste com texto branco (WCAG 1.4.3 pede 4,5:1): --primary 5,02:1 (era #16A34A, 3,30:1),
-     --primary-dark 11,8:1. O verde-claro #22C55E (2,28:1) saiu. */
-  --primary: #15803D;
-  --primary-dark: #06402B;
+     Contraste com texto branco (WCAG 1.4.3 pede 4,5:1): --primary 5,41:1, --primary-dark 10:1. */
+  --primary: #1E7A2F;
+  --primary-dark: #0F4D1C;
+  /* Verde oficial do IF, só atrás do ícone branco do app (3,45:1; ícone pede 3:1). Nunca em texto. */
+  --marca: #2F9E41;
   /* Verdes de FUNDO, com texto branco por cima (botão principal, item ativo do menu). No tema
      claro são os mesmos verdes de cima; no escuro, --primary e --primary-dark viram verdes claros,
      para texto e ícones, e estes continuam escuros para o branco seguir legível. */
-  --primary-fill: #15803D;
-  --primary-dark-fill: #06402B;
+  --primary-fill: #1E7A2F;
+  --primary-dark-fill: #0F4D1C;
   /* Tons claros por transparência, para funcionar sobre o branco e sobre o fundo cinza. A base
-     é o verde antigo (#16A34A), que ficou só aqui, nos fundos: com ela os tons saem mais vivos. */
-  --primary-tint-weak: rgba(22, 163, 74, 0.06);   /* fundo de dica e de destaque discreto */
-  --primary-tint: rgba(22, 163, 74, 0.08);        /* item marcado, botão secundário */
-  --primary-tint-strong: rgba(22, 163, 74, 0.16); /* passar o mouse sobre um item verde-claro */
-  --primary-line: rgba(22, 163, 74, 0.35);        /* borda de aviso de sucesso e de item marcado */
-  --primary-soft: #E6F6EC;                        /* fundo verde-claro opaco (ícones, faixas) */
+     é o verde oficial do IF: com ela os tons saem mais vivos. --primary sobre o mais forte: 4,52:1. */
+  --primary-tint-weak: rgba(47, 158, 65, 0.06);   /* fundo de dica e de destaque discreto */
+  --primary-tint: rgba(47, 158, 65, 0.08);        /* item marcado, botão secundário */
+  --primary-tint-strong: rgba(47, 158, 65, 0.16); /* passar o mouse sobre um item verde-claro */
+  --primary-line: rgba(47, 158, 65, 0.35);        /* borda de aviso de sucesso e de item marcado */
+  --primary-soft: #E7F5E9;                        /* fundo verde-claro opaco (ícones, faixas) */
 
   /* --- Neutros --- */
   --white: #FFFFFF;
@@ -40,13 +46,13 @@
   /* 95%, e não menos: sobre o --primary (cabeçalho aberto do formulário), 90% dá 4,38:1 */
   --on-dark-muted: rgba(255, 255, 255, 0.95);
   --on-dark-faint: rgba(255, 255, 255, 0.2);
-  --on-dark-hover: #E6F6EC; /* botão claro sobre o verde-escuro, ao passar o mouse (igual nos dois temas) */
+  --on-dark-hover: #E7F5E9; /* botão claro sobre o verde-escuro, ao passar o mouse (igual nos dois temas) */
 
   /* --- Estados: erro, aviso, informação ---
-     Erros e ações de apagar: 6,47:1 sobre branco (o #EF4444 usado antes dava 3,76:1). */
-  --erro: #B91C1C;
-  --erro-forte: #DC2626;      /* fundo e borda de botão de apagar (texto branco: 4,83:1) */
-  --erro-fill: #B91C1C;       /* botão de apagar ao passar o mouse (texto branco: 6,47:1, nos dois temas) */
+     Erros e ações de apagar usam o vermelho do IF: 5,59:1 sobre branco, 5,11:1 sobre --erro-fundo. */
+  --erro: #CD191E;
+  --erro-forte: #CD191E;      /* fundo e borda de botão de apagar (texto branco: 5,59:1) */
+  --erro-fill: #A5161B;       /* botão de apagar ao passar o mouse (texto branco: 7,69:1, nos dois temas) */
   --erro-fundo: #FEF2F2;
   --erro-fundo-forte: #FEE2E2; /* passar o mouse sobre um botão de apagar */
   --erro-borda: #FECACA;
@@ -81,18 +87,18 @@
   --radius-pill: 999px;
 
   /* --- Sombras --- */
-  --shadow-sm: 0 1px 2px rgba(6, 64, 43, 0.05);
-  --shadow-md: 0 4px 12px rgba(6, 64, 43, 0.08);
-  --shadow-lg: 0 12px 30px rgba(6, 64, 43, 0.12);
-  --shadow-strong: 0 4px 12px rgba(6, 64, 43, 0.15);     /* balão do estudante, item ativo do menu */
-  --shadow-up: 0 -6px 12px rgba(6, 64, 43, 0.06);        /* barras presas no pé da tela */
+  --shadow-sm: 0 1px 2px rgba(15, 77, 28, 0.05);
+  --shadow-md: 0 4px 12px rgba(15, 77, 28, 0.08);
+  --shadow-lg: 0 12px 30px rgba(15, 77, 28, 0.12);
+  --shadow-strong: 0 4px 12px rgba(15, 77, 28, 0.15);    /* balão do estudante, item ativo do menu */
+  --shadow-up: 0 -6px 12px rgba(15, 77, 28, 0.06);       /* barras presas no pé da tela */
   --shadow-float: 0 6px 18px rgba(0, 0, 0, 0.2);         /* dica flutuante */
-  --shadow-primary: 0 8px 20px rgba(22, 163, 74, 0.25);  /* botão principal grande */
-  --shadow-primary-sm: 0 4px 10px rgba(22, 163, 74, 0.2);
-  --focus-ring: 0 0 0 3px rgba(22, 163, 74, 0.2);        /* campo em foco */
-  --focus-ring-erro: 0 0 0 3px rgba(220, 38, 38, 0.2);   /* campo com erro em foco */
-  --scrollbar: rgba(6, 64, 43, 0.2);
-  --scrollbar-hover: rgba(6, 64, 43, 0.4);
+  --shadow-primary: 0 8px 20px rgba(47, 158, 65, 0.25);  /* botão principal grande */
+  --shadow-primary-sm: 0 4px 10px rgba(47, 158, 65, 0.2);
+  --focus-ring: 0 0 0 3px rgba(47, 158, 65, 0.25);       /* campo em foco */
+  --focus-ring-erro: 0 0 0 3px rgba(205, 25, 30, 0.2);   /* campo com erro em foco */
+  --scrollbar: rgba(15, 77, 28, 0.2);
+  --scrollbar-hover: rgba(15, 77, 28, 0.4);
 
   /* --- Camadas (z-index), da mais baixa para a mais alta --- */
   --z-acima: 1;          /* um item sobre os vizinhos (dia de hoje no calendário) */
@@ -111,20 +117,21 @@
    Ligado por data-tema="escuro" no <html>: o script do layout (src/lib/tema.js) põe o atributo
    antes da página aparecer, conforme a escolha salva ou, sem escolha, o tema do aparelho. Só na
    tela: a impressão da conversa sai sempre no claro. Contraste conferido par a par (texto 13,9:1
-   no cartão, texto de apoio 5,3:1 ou mais em todos os fundos, verde 9,6:1, branco sobre os verdes
-   de fundo 5,02:1 e 9,1:1); o npm run acessibilidade confere também as telas no escuro. */
+   no cartão, texto de apoio 5,3:1 ou mais em todos os fundos, verde 8,3:1 no cartão e 6,6:1 no
+   verde-claro, branco sobre os verdes de fundo 5,41:1 e 10:1); o npm run acessibilidade confere
+   também as telas no escuro. */
 @media screen {
   :root[data-tema="escuro"] {
     color-scheme: dark; /* barras de rolagem, calendário e caixas de seleção do navegador */
 
-    --primary: #4ADE80;        /* texto, links, ícones e bordas verdes */
-    --primary-dark: #A7F0BE;   /* títulos e texto sobre os fundos verde-claros */
-    --primary-dark-fill: #14532D;
-    --primary-tint-weak: rgba(74, 222, 128, 0.06);
-    --primary-tint: rgba(74, 222, 128, 0.1);
-    --primary-tint-strong: rgba(74, 222, 128, 0.18);
-    --primary-line: rgba(74, 222, 128, 0.4);
-    --primary-soft: #173524;
+    --primary: #6CCB7A;        /* texto, links, ícones e bordas verdes */
+    --primary-dark: #B4E6BC;   /* títulos e texto sobre os fundos verde-claros */
+    --primary-dark-fill: #0F4D1C;
+    --primary-tint-weak: rgba(108, 203, 122, 0.06);
+    --primary-tint: rgba(108, 203, 122, 0.1);
+    --primary-tint-strong: rgba(108, 203, 122, 0.18);
+    --primary-line: rgba(108, 203, 122, 0.4);
+    --primary-soft: #18361F;
 
     --bg: #0E1511;
     --surface: #16201A;
@@ -154,7 +161,7 @@
     --shadow-float: 0 6px 18px rgba(0, 0, 0, 0.5);
     --shadow-primary: 0 8px 20px rgba(0, 0, 0, 0.4);
     --shadow-primary-sm: 0 4px 10px rgba(0, 0, 0, 0.35);
-    --focus-ring: 0 0 0 3px rgba(74, 222, 128, 0.35);
+    --focus-ring: 0 0 0 3px rgba(108, 203, 122, 0.35);
     --focus-ring-erro: 0 0 0 3px rgba(248, 113, 113, 0.35);
     --scrollbar: rgba(255, 255, 255, 0.18);
     --scrollbar-hover: rgba(255, 255, 255, 0.32);
