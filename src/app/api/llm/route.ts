@@ -3,12 +3,12 @@ import { LIMIAR_RELEVANCIA, MODELO_EMBEDDING, NAMESPACE_DA_BASE, gerarEmbeddings
 import dbConnect from '@/lib/mongodb';
 import ChatMessage from '@/models/ChatMessage';
 import Conversa from '@/models/Conversa';
-import { conversaDoUsuario, tituloDe } from '@/lib/conversas';
-import { getUserIdFromToken } from '@/lib/auth';
+import { conversaDoVisitante, tituloDe } from '@/lib/conversas';
+import { visitanteAtual } from '@/lib/visitante';
 import { gerarResposta, type MensagemGroq } from '@/lib/modelos';
 import { VERSAO_DO_PROMPT, montarPrompt } from '@/lib/prompt';
 import { comTitulos, tituloDoDocumento } from '@/lib/documentos';
-import { LIMITE_POR_DIA, LIMITE_POR_MINUTO, perguntasDeHoje, perguntasDesde, segundosAteMeiaNoite } from '@/lib/limites';
+import { AVISO_COTA_DA_IA, AVISO_FALHA, LIMITE_POR_DIA, avisoDoLimite, conferirLimites, redeDe, type AvisoDeLimite } from '@/lib/limites';
 
 // O limiar de relevância (LIMIAR_RELEVANCIA) vem de src/lib/embeddings.mjs, junto com o modelo:
 // a escala dos scores muda de um modelo para outro.
@@ -81,23 +81,26 @@ const hoje = () => new Intl.DateTimeFormat('pt-BR', { timeZone: 'America/Sao_Pau
 const marcarComoFalha = (id: unknown) =>
     ChatMessage.updateOne({ _id: id }, { $set: { 'metadata.falhou': true } }).catch(() => {});
 
+// Resposta de erro com o aviso que o chat mostra (título e explicação). `motivo` diz ao chat o
+// que aconteceu (ex.: 'dia' zera o contador de perguntas). `extra` leva o restantesHoje quando a
+// pergunta já contou no limite (falhou depois de passar por ele).
+function respostaDeAviso(aviso: AvisoDeLimite, status: number, motivo: string, extra: Record<string, unknown> = {}) {
+    return NextResponse.json(
+        { success: false, motivo, titulo: aviso.titulo, message: aviso.texto, ...extra },
+        { status, headers: aviso.esperaSegundos ? { 'Retry-After': String(aviso.esperaSegundos) } : undefined },
+    );
+}
+
 export async function POST(req: Request) {
     const inicio = Date.now();
     let perguntaId: unknown = null;
     try {
-        const userId = await getUserIdFromToken();
-        if (!userId) {
-            return NextResponse.json({ success: false, message: 'Não autenticado.' }, { status: 401 });
-        }
-
-        const body = await req.json();
+        const body = await req.json().catch(() => ({}));
         const userPrompt = body.question;
 
         if (!userPrompt || typeof userPrompt !== 'string' || userPrompt.length > 1000) {
             return NextResponse.json({ success: false, message: 'Mensagem inválida (1 a 1000 caracteres).' }, { status: 400 });
         }
-
-        await dbConnect();
 
         const pineconeKey = process.env.PINECONE_API_KEY;
         const pineconeHost = (process.env.PINECONE_INDEX_HOST || '').replace(/^https?:\/\//, '');
@@ -107,37 +110,31 @@ export async function POST(req: Request) {
             return NextResponse.json({ success: false, message: 'Configuração de servidor incompleta.' }, { status: 500 });
         }
 
+        await dbConnect();
+        // Sem login: quem pergunta pela primeira vez ganha aqui o cookie de visitante.
+        const visitanteId = (await visitanteAtual({ criar: true }))!;
+
         // O histórico vem do banco e só desta conversa, não do corpo da requisição: o navegador não
         // decide o que entra no prompt, e uma dúvida antiga sobre outro assunto não contamina a nova.
-        const conversa = await conversaDoUsuario(userId, body.conversaId);
-        const recentes = await ChatMessage.find({ userId, conversaId: conversa._id, 'metadata.falhou': { $ne: true }, 'metadata.apagada': { $ne: true } })
+        const conversa = await conversaDoVisitante(visitanteId, body.conversaId);
+        const recentes = await ChatMessage.find({ visitanteId, conversaId: conversa._id, 'metadata.falhou': { $ne: true }, 'metadata.apagada': { $ne: true } })
             .sort({ createdAt: -1 }).limit(MENSAGENS_DE_HISTORICO).select('text sender').lean();
 
         // Gravada antes das chamadas para contar no limite de uso mesmo se algo falhar: cada
         // tentativa já gasta um embedding e uma resposta da cota gratuita. Se falhar, é marcada e
         // deixa de aparecer no histórico e no contexto das próximas perguntas.
-        perguntaId = (await ChatMessage.create({ userId, conversaId: conversa._id, text: userPrompt, sender: 'user' }))._id;
+        perguntaId = (await ChatMessage.create({ visitanteId, conversaId: conversa._id, text: userPrompt, sender: 'user' }))._id;
 
-        // O limite é contado depois de gravar, já com esta pergunta: vários pedidos ao mesmo tempo
-        // enxergam os que gravaram antes deles, e o que passa do limite se apaga.
-        const [ultimoMinuto, feitasHoje] = await Promise.all([
-            perguntasDesde(userId, 60_000),
-            perguntasDeHoje(userId),
-        ]);
-        if (ultimoMinuto > LIMITE_POR_MINUTO || feitasHoje > LIMITE_POR_DIA) {
-            await ChatMessage.deleteOne({ _id: perguntaId });
+        // Os limites (do visitante e da rede) são contados depois de gravar, já com esta pergunta:
+        // vários pedidos ao mesmo tempo enxergam os que gravaram antes deles, e o que passa do
+        // limite se apaga e não conta.
+        const limites = await conferirLimites(visitanteId, redeDe(req));
+        if (limites.motivo) {
+            await Promise.all([ChatMessage.deleteOne({ _id: perguntaId }), limites.desfazer()]);
             perguntaId = null;
-            const diario = feitasHoje > LIMITE_POR_DIA;
-            return NextResponse.json(
-                {
-                    success: false,
-                    message: diario
-                        ? `Você atingiu o limite de ${LIMITE_POR_DIA} perguntas de hoje. Ele renova à meia-noite (horário de Brasília).`
-                        : 'Você fez várias perguntas seguidas. Aguarde cerca de 1 minuto e tente novamente.',
-                },
-                { status: 429, headers: { 'Retry-After': String(diario ? segundosAteMeiaNoite() : 60) } },
-            );
+            return respostaDeAviso(avisoDoLimite(limites.motivo), 429, limites.motivo);
         }
+        const { feitasHoje } = limites;
 
         await Conversa.updateOne({ _id: conversa._id }, {
             $inc: { perguntas: 1 },
@@ -166,13 +163,11 @@ export async function POST(req: Request) {
         const gerada = await gerarResposta(messages);
         if (!gerada.texto) {
             await marcarComoFalha(perguntaId);
-            const limite = /rate_limit|429|RESOURCE_EXHAUSTED|UNAVAILABLE|high demand|timeout|aborted/i.test(gerada.erro);
-            return NextResponse.json({
-                success: false,
-                message: limite
-                    ? 'O assistente está recebendo muitas perguntas agora. Aguarde um minuto e tente de novo.'
-                    : 'O assistente não conseguiu responder agora. Tente de novo em instantes.',
-            }, { status: 502 });
+            // Todos os modelos da fila falharam. Quase sempre é a cota gratuita da Groq.
+            const cota = /rate_limit|429|RESOURCE_EXHAUSTED|UNAVAILABLE|high demand|timeout|aborted/i.test(gerada.erro);
+            // A pergunta contou no limite: o contador da tela acompanha.
+            const restantes = { restantesHoje: Math.max(0, LIMITE_POR_DIA - feitasHoje) };
+            return cota ? respostaDeAviso(AVISO_COTA_DA_IA, 503, 'cotaDaIa', restantes) : respostaDeAviso(AVISO_FALHA, 502, 'falha', restantes);
         }
         const answer = gerada.texto;
 
@@ -185,7 +180,7 @@ export async function POST(req: Request) {
         const fontes = comTitulos([...porArquivo].map(([fonte, paginas]) => ({ fonte, paginas: paginas.sort((a, b) => a - b) })));
 
         const resposta = await ChatMessage.create({
-            userId, conversaId: conversa._id, text: answer, sender: 'bot',
+            visitanteId, conversaId: conversa._id, text: answer, sender: 'bot',
             metadata: {
                 fontes,
                 perguntaId,
@@ -216,6 +211,6 @@ export async function POST(req: Request) {
         // O detalhe fica só no log: texto técnico (do banco, de um serviço externo) não ajuda o
         // estudante e expõe o funcionamento interno.
         console.error('❌ Erro crítico capturado na rota /api/llm:', err);
-        return NextResponse.json({ success: false, message: 'O assistente não conseguiu responder agora. Tente de novo em instantes.' }, { status: 500 });
+        return respostaDeAviso(AVISO_FALHA, 500, 'falha');
     }
 }

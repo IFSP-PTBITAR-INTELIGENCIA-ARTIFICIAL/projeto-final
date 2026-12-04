@@ -1,28 +1,28 @@
 import { NextResponse } from 'next/server';
 import dbConnect from '@/lib/mongodb';
-import { getUserIdFromToken } from '@/lib/auth';
+import { visitanteAtual } from '@/lib/visitante';
 import ChatMessage from '@/models/ChatMessage';
 import Conversa from '@/models/Conversa';
-import { conversaAtual, conversaDoUsuario } from '@/lib/conversas';
+import { conversaAtual, conversaDoVisitante } from '@/lib/conversas';
 import { comTitulos } from '@/lib/documentos';
 import { LIMITE_POR_DIA, perguntasRestantesHoje } from '@/lib/limites';
 
 // Mensagens da conversa pedida (?conversa=id, vinda da lista) ou, sem ela, da mais recente.
 export async function GET(req) {
     try {
-        const userId = await getUserIdFromToken();
-        if (!userId) return NextResponse.json({ message: 'Não autenticado.' }, { status: 401 });
+        // Quem nunca perguntou nada ainda não tem cookie de visitante nem conversa.
+        const visitanteId = await visitanteAtual();
+        if (!visitanteId) return NextResponse.json({ success: true, history: [], restantesHoje: LIMITE_POR_DIA, limiteDiario: LIMITE_POR_DIA, conversaId: null });
 
         await dbConnect();
         const pedida = new URL(req.url).searchParams.get('conversa');
-        // Quem nunca perguntou nada ainda não tem conversa.
-        const conversa = pedida ? await conversaDoUsuario(userId, pedida, { criar: false }) : await conversaAtual(userId, { criar: false });
+        const conversa = pedida ? await conversaDoVisitante(visitanteId, pedida, { criar: false }) : await conversaAtual(visitanteId, { criar: false });
         // Perguntas que falharam ou foram apagadas ficam gravadas só para contar no limite de uso.
         const [history, restantesHoje] = await Promise.all([
             conversa
                 ? ChatMessage.find({ conversaId: conversa._id, 'metadata.falhou': { $ne: true }, 'metadata.apagada': { $ne: true } }).sort({ timestamp: 1 }).lean()
                 : [],
-            perguntasRestantesHoje(userId),
+            perguntasRestantesHoje(visitanteId),
         ]);
 
         const formattedHistory = history.map(msg => ({
@@ -44,14 +44,14 @@ export async function GET(req) {
 // Apaga a conversa aberta (?conversa=id) e abre uma nova, vazia.
 export async function DELETE(req) {
     try {
-        const userId = await getUserIdFromToken();
-        if (!userId) return NextResponse.json({ message: 'Não autenticado.' }, { status: 401 });
+        const visitanteId = await visitanteAtual();
+        if (!visitanteId) return NextResponse.json({ success: true, message: 'Nada para apagar', conversaId: null });
 
         await dbConnect();
-        const conversa = await conversaDoUsuario(userId, new URL(req.url).searchParams.get('conversa'));
-        // Apagar tudo zerava o limite diário, que conta as perguntas gravadas: bastava reiniciar
-        // o chat para fazer mais perguntas. As perguntas das últimas 24h ficam só como registro, sem o
-        // texto, e o resto é apagado de fato.
+        const conversa = await conversaDoVisitante(visitanteId, new URL(req.url).searchParams.get('conversa'));
+        // Apagar tudo zerava o limite diário, que conta as perguntas gravadas: bastava apagar a
+        // conversa para fazer mais perguntas. As perguntas das últimas 24h ficam só como registro,
+        // sem o texto, e o resto é apagado de fato.
         const desde = new Date(Date.now() - 86_400_000);
         await ChatMessage.updateMany(
             { conversaId: conversa._id, sender: 'user', createdAt: { $gte: desde } },
@@ -59,7 +59,7 @@ export async function DELETE(req) {
         );
         await ChatMessage.deleteMany({ conversaId: conversa._id, $or: [{ sender: 'bot' }, { createdAt: { $lt: desde } }] });
         await Conversa.deleteOne({ _id: conversa._id });
-        const nova = await Conversa.create({ userId });
+        const nova = await Conversa.create({ visitanteId });
 
         return NextResponse.json({ success: true, message: 'Conversa apagada', conversaId: nova._id });
     } catch (error) {

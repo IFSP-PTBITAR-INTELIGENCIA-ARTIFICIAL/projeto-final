@@ -10,16 +10,15 @@
     "verificar-base": "node tests/verificar-base.mjs",
     "relatorio-chat": "node scripts/relatorio-chat.mjs",
     "acessibilidade": "node tests/acessibilidade.mjs",
-    "checar-tokens": "node tests/tokens.mjs"
+    "checar-tokens": "node tests/tokens.mjs",
+    "extrair-questoes": "node scripts/extrair-questoes.mjs",
+    "extrair-disciplinas": "node scripts/extrair-disciplinas.mjs"
   },
   "dependencies": {
-    "bcryptjs": "^3.0.3",
     "dotenv": "^17.4.2",
-    "jose": "^6.2.2",
     "lucide-react": "^1.8.0",
     "mongoose": "^9.11.4",
-    "next": "16.4.3",
-    "nodemailer": "^10.2.1",
+    "next": "16.4.6",
     "react": "19.2.3",
     "react-dom": "19.2.3",
     "react-markdown": "^10.1.0",
@@ -30,7 +29,7 @@
     "@types/node": "^25.5.2",
     "@types/react": "^19.2.14",
     "eslint": "^9",
-    "eslint-config-next": "16.4.3",
+    "eslint-config-next": "16.4.6",
     "playwright": "^1.64.1",
     "typescript": "^6.0.2"
   }

@@ -1,11 +1,12 @@
 // Checagem automática de acessibilidade (axe-core) nas telas do app, em celular e
 // computador. Roda no CI a cada PR e também à mão:
 //
-//   npm run build && npm start          (ou npm run dev; num banco de teste, nunca no de produção)
+//   npm run build && npm start          (ou npm run dev)
 //   npm run acessibilidade              (outro terminal)
 //
-// Cria uma conta de teste (email @exemplo.invalido). Por isso precisa de um
-// banco de teste: no CI é um MongoDB descartável; à mão, aponte MONGODB_URI para um banco local.
+// O app não tem login: as telas abrem direto. Não grava nada no banco (não faz perguntas ao chat),
+// mas o chat consulta o histórico ao abrir, então o servidor precisa de um MONGODB_URI que
+// responda: no CI, um MongoDB descartável.
 //
 // Reprova (código 1) com problema "grave" ou "crítico" das regras WCAG 2.2 A e AA. Os de impacto
 // "moderado" ou "menor" aparecem no relatório, mas não reprovam.
@@ -29,39 +30,18 @@ const TELAS = {
     'celular escuro': { ...CELULAR, colorScheme: 'dark' },
     'computador escuro': { ...COMPUTADOR, colorScheme: 'dark' },
 };
-const json = { 'Content-Type': 'application/json' };
-
-async function criarConta() {
-    const email = `teste-acessibilidade-${Date.now()}@exemplo.invalido`;
-    const senha = 'senhaDeTeste123';
-    const cadastro = await fetch(`${BASE}/api/auth/register`, {
-        method: 'POST', headers: json,
-        body: JSON.stringify({ nome: 'Teste Acessibilidade', email, senha, aceitouPrivacidade: true }),
-    });
-    if (!cadastro.ok) throw new Error(`Cadastro falhou (${cadastro.status}): ${await cadastro.text()}`);
-    const login = await fetch(`${BASE}/api/auth/login`, { method: 'POST', headers: json, body: JSON.stringify({ email, senha }) });
-    const token = login.headers.get('set-cookie')?.match(/authToken=([^;]+)/)?.[1];
-    if (!token) throw new Error(`Login falhou (${login.status})`);
-    return token;
-}
-
-// Cada tela: endereço, se precisa de login e os estados a conferir. Um estado é uma ação na
-// página (abrir uma lista); null é a página como ela abre.
+// Cada tela: endereço e os estados a conferir. Um estado é uma ação na página (abrir uma lista);
+// null é a página como ela abre.
 function telas() {
     return [
         { url: '/', estados: [null] },
-        { url: '/login', estados: [null] },
-        { url: '/cadastro', estados: [null] },
-        { url: '/esqueci-senha', estados: [null] },
-        { url: '/redefinir-senha', estados: [null] },
         { url: '/privacidade', estados: [null] },
         {
-            url: '/chatbot', logado: true, estados: [
+            url: '/chatbot', estados: [
                 null,
                 { nome: 'lista de conversas', acao: (p) => p.getByRole('button', { name: 'Conversas anteriores' }).click() },
             ],
         },
-        { url: '/conta', logado: true, estados: [null] },
     ];
 }
 
@@ -81,22 +61,17 @@ async function abrirNavegador() {
 }
 
 (async () => {
-    const token = await criarConta();
     const navegador = await abrirNavegador();
     const achados = [];
     let conferidas = 0;
     try {
         for (const [tela, opcoes] of Object.entries(TELAS)) {
             const contexto = await navegador.newContext({ ...opcoes, locale: 'pt-BR' });
-            await contexto.addCookies([{ name: 'authToken', value: token, url: BASE, httpOnly: true }]);
             const pagina = await contexto.newPage();
             for (const t of telas()) {
                 for (const estado of t.estados) {
-                    // O cookie vale para as duas; nas públicas, a pessoa estaria sem login.
-                    if (!t.logado) await contexto.clearCookies();
-                    else await contexto.addCookies([{ name: 'authToken', value: token, url: BASE, httpOnly: true }]);
                     await pagina.goto(`${BASE}${t.url}`, { waitUntil: 'networkidle', timeout: 90000 });
-                    // Chat e Minha Conta mostram "carregando" até os dados chegarem
+                    // O chat mostra "carregando" até o histórico chegar
                     await pagina.waitForSelector('[aria-busy="true"]', { state: 'detached', timeout: 15000 }).catch(() => {});
                     await pagina.evaluate(() => document.querySelector('nextjs-portal')?.remove());
                     if (estado) await estado.acao(pagina);

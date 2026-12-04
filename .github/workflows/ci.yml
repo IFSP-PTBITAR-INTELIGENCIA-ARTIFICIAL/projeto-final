@@ -12,14 +12,13 @@ jobs:
   verificar:
     runs-on: ubuntu-latest
     timeout-minutes: 20
-    # O build carrega rotas que exigem estas variáveis ao iniciar. Os valores são falsos: o
-    # MONGODB_URI aponta para o banco descartável abaixo, e nenhuma API externa é chamada.
+    # O build carrega rotas que exigem o MONGODB_URI ao iniciar. Ele aponta para o banco
+    # descartável abaixo, e nenhuma API externa é chamada.
     env:
-      JWT_SECRET: valor-falso-somente-para-compilar
       MONGODB_URI: mongodb://localhost:27017/ci
       NEXT_TELEMETRY_DISABLED: 1
-    # Banco vazio, só para a checagem de acessibilidade: ela cria uma conta de teste para
-    # entrar nas telas logadas. Some quando o fluxo termina.
+    # Banco vazio, só para a checagem de acessibilidade: o chat consulta o histórico ao abrir.
+    # Some quando o fluxo termina.
     services:
       mongo:
         image: mongo:7
@@ -50,7 +49,7 @@ jobs:
       - name: Acessibilidade
         run: |
           npm start > servidor.log 2>&1 &
-          for i in $(seq 1 30); do curl -sf -o /dev/null http://localhost:3000/login && break; sleep 2; done
+          for i in $(seq 1 30); do curl -sf -o /dev/null http://localhost:3000/ && break; sleep 2; done
           npm run acessibilidade
       - name: Log do servidor (se a acessibilidade falhar)
         if: failure()

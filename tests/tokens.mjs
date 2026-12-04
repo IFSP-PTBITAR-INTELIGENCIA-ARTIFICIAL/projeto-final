@@ -5,14 +5,12 @@
 //
 // Olha CSS e os estilos dentro do JavaScript/TypeScript (hexadecimal, rgb/rgba/hsl/hsla e nomes
 // como white). Comentários ficam de fora, porque às vezes citam a cor antiga de propósito.
-// Exceções, com o motivo:
-// - src/styles/variables.css: é onde os tokens são definidos;
-// - src/app/api/auth/esqueci-senha: email, e programas de email não leem variáveis de CSS.
+// Exceção: src/styles/variables.css, que é onde os tokens são definidos.
 import { readFileSync, readdirSync } from 'node:fs';
 import { join, relative } from 'node:path';
 
 const RAIZ = new URL('../src/', import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1');
-const FORA = [/styles[\\/]variables\.css$/, /api[\\/]auth[\\/]esqueci-senha/];
+const FORA = [/styles[\\/]variables\.css$/];
 const COR = /#[0-9a-fA-F]{3,8}\b|\b(?:rgba?|hsla?)\(/g;
 // Nome de cor como valor: "color: white" no CSS, color: 'white' no JS
 const NOME = /\b(?:color|background(?:-color)?|border(?:-color)?|fill|stroke)\s*:\s*['"]?(?:white|black|red|green|blue|gray|grey|yellow|orange)\b/gi;
