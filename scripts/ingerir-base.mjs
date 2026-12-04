@@ -1,0 +1,284 @@
+// Monta a base do chat no Pinecone: os trechos que a busca encontra e que vão para a IA.
+//
+//   npm run ingerir                 → só mostra o que seria gravado (não gasta cota)
+//   npm run ingerir -- --gravar     → gera os embeddings e grava
+//   npm run ingerir -- --gravar --namespace teste-x   → grava em outro namespace, para testar
+//                                                       uma mudança sem tocar na base em uso
+//
+// Entram na base, cada um com um rótulo que diz de onde veio ("ENADE 2014, questão 12"):
+//   1. As questões das edições do índice (2008, 2011, 2014), uma por trecho, com as alternativas e
+//      o gabarito oficial (ou o padrão de resposta, nas discursivas). Vêm de
+//      docs-enade/dados/questoes.json (npm run extrair-questoes). As edições de teste (2017 e
+//      2021) ficam de fora: servem para medir se o assistente generaliza (README, "Fontes").
+//   2. As disciplinas do PPC, uma por trecho, e a matriz curricular (as disciplinas de cada
+//      semestre), de docs-enade/dados/disciplinas.json (npm run extrair-disciplinas).
+//   3. O resto do PPC (perfil do egresso, objetivos, avaliação, estágio...), em trechos de
+//      frases inteiras. Ficam de fora a capa e o sumário, a matriz em imagem (que sai ilegível
+//      do OCR), os planos de ensino (já estão no item 2), a equipe de trabalho (nomes e currículos
+//      de pessoas, que não ajudam a estudar) e as listas de legislação e referências.
+//   4. A Portaria INEP nº 169/2026, com as diretrizes da prova de ADS a partir de 2026, um
+//      artigo por trecho (os curtos se juntam).
+//
+// Cada trecho tem um id fixo (questao-2014-Q12, disciplina-PTBEDDA, ppc-012, portaria-169-03).
+// Gravar de novo sobrescreve; ids deste script que não saem mais (uma questão que deixou de ser
+// extraída, um trecho a menos do PPC) são apagados no fim. Ids de outros formatos no namespace
+// não são tocados, e o índice tem outros namespaces (o do CultivAI) que este script nunca lê.
+import fs from 'node:fs';
+import path from 'node:path';
+import dotenv from 'dotenv';
+import { extractText } from 'unpdf';
+import { NAMESPACE_DA_BASE, gerarEmbeddings } from '../src/lib/embeddings.mjs';
+import { acharTextoDoPpc, paginasDoPpc } from './lib/ppc.mjs';
+dotenv.config({ path: '.env.local', quiet: true });
+
+const args = process.argv.slice(2);
+const opcao = (nome) => { const i = args.indexOf(nome); return i >= 0 ? args[i + 1] : undefined; };
+const GRAVAR = args.includes('--gravar');
+const NAMESPACE = opcao('--namespace') || NAMESPACE_DA_BASE;
+const PASTA = './docs-enade';
+
+const ARQUIVO_DO_PPC = 'PPC - PLANO PEDAGÓGICO DE CURSO.pdf';
+const ARQUIVO_DA_PORTARIA = 'Portaria-inep-169-2026-04-14.pdf';
+
+// Páginas do PPC (do PDF) que entram como texto corrido. As que faltam: 1 e 3 a 5 (capa e
+// sumário), 33 e 34 (matriz curricular em imagem), 88 a 95 (equipe de trabalho), 103 a 187
+// (planos de ensino, que entram por disciplina) e 189 a 196 (legislação, referências e a folha
+// de assinatura do documento).
+const PAGINAS_DO_PPC = [[2, 2], [6, 32], [35, 87], [96, 102], [188, 188]];
+// Tamanho dos trechos de texto corrido, em caracteres
+const TAMANHO_DO_TRECHO = 1200;
+
+// Prefixos dos ids gravados por este script: só eles são apagados quando sobram.
+const PREFIXOS = ['questao-', 'disciplina-', 'ppc-', 'portaria-'];
+
+// ---------------------------------------------------------------- trechos
+
+const COMPONENTE = { geral: 'formação geral', especifico: 'componente específico' };
+
+function trechosDasQuestoes() {
+    const { questoes } = lerJson('questoes.json', 'npm run extrair-questoes');
+    return questoes.filter((q) => q.conjunto === 'indice').map((q) => {
+        const nome = q.tipo === 'discursiva' ? `questão discursiva ${q.numero}` : `questão ${q.numero}`;
+        const rotulo = `ENADE ${q.ano}, ${nome}`;
+        const partes = [`${rotulo} (${q.tipo}, ${COMPONENTE[q.componente] ?? q.componente}), prova de ADS`, q.enunciado.trim()];
+        if (q.alternativas) {
+            partes.push(Object.entries(q.alternativas).map(([letra, texto]) => `${letra}) ${texto}`).join('\n'));
+        }
+        if (q.revisar?.some((r) => /figura/.test(r))) {
+            partes.push('(A questão traz uma figura, um diagrama ou um código que não aparece completo neste texto; veja a prova original.)');
+        }
+        if (q.anulada) partes.push('Questão anulada pelo INEP: não tem gabarito.');
+        else if (q.tipo === 'objetiva' && q.gabarito) partes.push(`Gabarito oficial do INEP: ${q.gabarito}`);
+        else if (q.tipo === 'discursiva') {
+            partes.push(q.padraoDeResposta
+                ? `Padrão de resposta do INEP:\n${q.padraoDeResposta.trim()}`
+                : 'O INEP não publicou padrão de resposta para esta questão.');
+        }
+        return {
+            id: `questao-${q.id}`,
+            texto: partes.join('\n\n'),
+            metadata: {
+                tipo: 'questao', fonte: q.fonte, pagina: q.pagina, rotulo,
+                ano: q.ano, numero: q.numero, tipoDaQuestao: q.tipo, componente: q.componente,
+                ...(q.gabarito ? { gabarito: q.gabarito } : {}), anulada: Boolean(q.anulada),
+            },
+        };
+    });
+}
+
+const PPC = 'PPC do curso de ADS do IFSP Pirituba';
+
+function trechosDasDisciplinas() {
+    const { disciplinas } = lerJson('disciplinas.json', 'npm run extrair-disciplinas');
+    const trechos = disciplinas.map((d) => {
+        const rotulo = `${PPC}, disciplina ${d.nome}`;
+        const secoes = [
+            ['Conhecimentos essenciais', d.conhecimentosEssenciais],
+            ['Ementa', d.ementa],
+            ['Objetivos', d.objetivos],
+            ['Conteúdo programático', d.conteudoProgramatico],
+            ['Bibliografia básica', d.bibliografiaBasica],
+        ].filter(([, t]) => t);
+        const horas = String(d.horas).replace('.', ',');
+        return {
+            id: `disciplina-${d.codigo}`,
+            texto: [
+                `Disciplina ${d.nome} (código ${d.codigo}) do curso de ADS do IFSP Pirituba, ${d.semestre}º semestre, ${d.aulas} aulas (${horas} horas).`,
+                ...secoes.map(([titulo, t]) => `${titulo}:\n${t}`),
+            ].join('\n\n'),
+            metadata: { tipo: 'disciplina', fonte: ARQUIVO_DO_PPC, pagina: d.pagina, rotulo, codigo: d.codigo, semestre: d.semestre },
+        };
+    });
+
+    // Matriz curricular: as disciplinas de cada semestre, para "o que se estuda no 3º semestre?"
+    const porSemestre = Map.groupBy(disciplinas, (d) => d.semestre);
+    trechos.push({
+        id: 'disciplina-matriz',
+        texto: [
+            'Matriz curricular do curso de Tecnologia em Análise e Desenvolvimento de Sistemas (ADS) do IFSP Pirituba, PPC de 2023: disciplinas obrigatórias de cada semestre. O curso tem 6 semestres; as optativas são Pesquisa Operacional I e Libras I.',
+            ...[...porSemestre].map(([sem, ds]) => `${sem}º semestre: ${ds.map((d) => d.nome).join('; ')}.`),
+        ].join('\n'),
+        metadata: { tipo: 'disciplina', fonte: ARQUIVO_DO_PPC, pagina: 32, rotulo: `${PPC}, matriz curricular` },
+    });
+    return trechos;
+}
+
+function trechosDoPpc() {
+    const paginas = paginasDoPpc(acharTextoDoPpc(PASTA));
+    const frases = [];
+    for (const [ini, fim] of PAGINAS_DO_PPC) {
+        for (let p = ini; p <= fim; p++) {
+            for (const frase of emFrases(paginas[p - 1] ?? '')) frases.push({ frase, pagina: p });
+        }
+    }
+    return juntarFrases(frases).map((t, i) => ({
+        id: `ppc-${String(i + 1).padStart(3, '0')}`,
+        texto: `${PPC} (2023), p. ${t.pagina}:\n${t.texto}`,
+        metadata: { tipo: 'ppc', fonte: ARQUIVO_DO_PPC, pagina: t.pagina, rotulo: PPC },
+    }));
+}
+
+async function trechosDaPortaria() {
+    const arquivo = path.join(PASTA, ARQUIVO_DA_PORTARIA);
+    if (!fs.existsSync(arquivo)) {
+        console.warn(`⚠️  ${arquivo} não encontrado: a portaria fica de fora.`);
+        return [];
+    }
+    const { text } = await extractText(new Uint8Array(fs.readFileSync(arquivo)));
+    const paginas = (Array.isArray(text) ? text : [text]).map((p) => String(p).replace(/\s+/g, ' ').trim());
+    // Um artigo por trecho: o texto é dividido antes de cada "Art. Nº"
+    const pedacos = [];
+    paginas.forEach((p, i) => {
+        for (const parte of p.split(/(?=\bArt\. \d+º?)/)) if (parte.trim()) pedacos.push({ frase: parte.trim(), pagina: i + 1 });
+    });
+    const rotulo = 'Portaria INEP nº 169/2026, diretrizes da prova de ADS do ENADE';
+    return juntarFrases(pedacos).map((t, i) => ({
+        id: `portaria-169-${String(i + 1).padStart(2, '0')}`,
+        texto: `${rotulo} (a partir da edição de 2026):\n${t.texto}`,
+        metadata: { tipo: 'portaria', fonte: ARQUIVO_DA_PORTARIA, pagina: t.pagina, rotulo },
+    }));
+}
+
+// Frases: termina em . ! ? seguido de espaço e de maiúscula, número ou aspas
+function emFrases(texto) {
+    return texto.split(/(?<=[.!?]["')\]]?)\s+(?=["'(\[]?[A-ZÁÉÍÓÚÂÊÔÃÕÇ0-9])/).map((f) => f.trim()).filter(Boolean);
+}
+
+// Junta frases (ou artigos) em trechos de até TAMANHO_DO_TRECHO caracteres. O trecho seguinte
+// repete a última frase do anterior, se ela for curta, para uma ideia na divisa não ficar sem
+// contexto. Uma frase maior que o trecho vai sozinha. A página do trecho é a da primeira frase.
+function juntarFrases(itens) {
+    const trechos = [];
+    let atual = [];
+    const tamanho = (lista) => lista.reduce((n, x) => n + x.frase.length + 1, 0);
+    const emitir = () => trechos.push({ texto: atual.map((x) => x.frase).join(' '), pagina: atual[0].pagina });
+    for (const item of itens) {
+        if (atual.length && tamanho(atual) + item.frase.length > TAMANHO_DO_TRECHO) {
+            emitir();
+            const ultima = atual.at(-1);
+            atual = ultima.frase.length <= 300 && atual.length > 1 ? [ultima] : [];
+        }
+        atual.push(item);
+    }
+    if (atual.length) emitir();
+    return trechos;
+}
+
+function lerJson(nome, comando) {
+    const arquivo = path.join(PASTA, 'dados', nome);
+    if (!fs.existsSync(arquivo)) {
+        console.error(`❌ ${arquivo} não existe. Gere-o com: ${comando}`);
+        process.exit(1);
+    }
+    return JSON.parse(fs.readFileSync(arquivo, 'utf-8'));
+}
+
+// ---------------------------------------------------------------- Pinecone
+
+const host = process.env.PINECONE_INDEX_HOST?.replace(/^https?:\/\//, '');
+const apiKey = process.env.PINECONE_API_KEY;
+const cabecalhos = { 'Api-Key': apiKey, 'Content-Type': 'application/json', 'X-Pinecone-Api-Version': '2025-04' };
+
+async function pinecone(caminho, corpo, metodo = 'POST') {
+    for (let t = 1; ; t++) {
+        const res = await fetch(`https://${host}${caminho}`, { method: metodo, headers: cabecalhos, body: corpo && JSON.stringify(corpo) });
+        if (res.ok) return res.status === 200 ? res.json().catch(() => ({})) : {};
+        const erro = `Pinecone ${caminho} ${res.status}: ${(await res.text()).slice(0, 300)}`;
+        if (t >= 5 || (res.status !== 429 && res.status < 500)) throw new Error(erro);
+        await new Promise((r) => setTimeout(r, 2_000 * 2 ** t));
+    }
+}
+
+async function idsGravados() {
+    const ids = [];
+    let pagina;
+    do {
+        const url = new URLSearchParams({ namespace: NAMESPACE, limit: '100', ...(pagina ? { paginationToken: pagina } : {}) });
+        const lista = await pinecone(`/vectors/list?${url}`, undefined, 'GET');
+        ids.push(...(lista.vectors ?? []).map((v) => v.id));
+        pagina = lista.pagination?.next;
+    } while (pagina);
+    return ids;
+}
+
+// ---------------------------------------------------------------- principal
+
+const trechos = [
+    ...trechosDasQuestoes(),
+    ...trechosDasDisciplinas(),
+    ...trechosDoPpc(),
+    ...(await trechosDaPortaria()),
+];
+
+const porTipo = Map.groupBy(trechos, (t) => t.metadata.tipo);
+console.log(`Namespace: ${NAMESPACE}${NAMESPACE === NAMESPACE_DA_BASE ? ' (a base que o chat usa)' : ' (teste; o chat não usa)'}\n`);
+console.log('tipo          trechos   caracteres (média / maior)');
+for (const [tipo, lista] of porTipo) {
+    const tamanhos = lista.map((t) => t.texto.length);
+    const media = Math.round(tamanhos.reduce((a, b) => a + b, 0) / tamanhos.length);
+    console.log(`${tipo.padEnd(12)}  ${String(lista.length).padStart(7)}   ${String(media).padStart(10)} / ${Math.max(...tamanhos)}`);
+}
+console.log(`${'total'.padEnd(12)}  ${String(trechos.length).padStart(7)}`);
+
+const repetidos = trechos.map((t) => t.id).filter((id, i, a) => a.indexOf(id) !== i);
+if (repetidos.length) {
+    console.error(`\n❌ ids repetidos: ${repetidos.join(', ')}`);
+    process.exit(1);
+}
+
+if (!GRAVAR) {
+    console.log('\nExemplos:');
+    for (const lista of porTipo.values()) {
+        const t = lista[Math.floor(lista.length / 2)];
+        console.log(`\n--- ${t.id} (${t.metadata.fonte}, p. ${t.metadata.pagina})\n${t.texto.slice(0, 600)}${t.texto.length > 600 ? ' [...]' : ''}`);
+    }
+    console.log('\nNada foi gravado. Para gerar os embeddings e gravar: npm run ingerir -- --gravar');
+    process.exit(0);
+}
+
+if (!host || !apiKey) {
+    console.error('❌ PINECONE_INDEX_HOST e PINECONE_API_KEY são obrigatórios no .env.local');
+    process.exit(1);
+}
+
+console.log('\nGerando os embeddings...');
+const vetores = await gerarEmbeddings(trechos.map((t) => t.texto), { tipo: 'passage', apiKey, tentativas: 5 });
+
+console.log('Gravando...');
+for (let i = 0; i < trechos.length; i += 100) {
+    const lote = trechos.slice(i, i + 100).map((t, j) => ({
+        id: t.id,
+        values: vetores[i + j],
+        metadata: { ...t.metadata, texto: t.texto },
+    }));
+    await pinecone('/vectors/upsert', { vectors: lote, namespace: NAMESPACE });
+}
+
+const novos = new Set(trechos.map((t) => t.id));
+const sobrando = (await idsGravados()).filter((id) => PREFIXOS.some((p) => id.startsWith(p)) && !novos.has(id));
+for (let i = 0; i < sobrando.length; i += 1000) {
+    await pinecone('/vectors/delete', { ids: sobrando.slice(i, i + 1000), namespace: NAMESPACE });
+}
+
+console.log(`\n✅ ${trechos.length} trechos gravados em "${NAMESPACE}".${sobrando.length ? ` ${sobrando.length} trecho(s) antigo(s) apagado(s).` : ''}`);
+console.log('A contagem do índice no painel do Pinecone leva alguns segundos para atualizar.');

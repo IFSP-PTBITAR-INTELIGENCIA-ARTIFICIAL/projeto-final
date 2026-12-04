@@ -14,14 +14,15 @@ A arquitetura técnica foi reaproveitada do [CultivAI](https://github.com/Grupo-
 
 ## Situação
 
-O código agrícola do CultivAI já saiu: cadastro de cultivos, Painel, ZARC, clima, mapas e as checagens agronômicas. O login também saiu: o assistente é aberto a todos, a qualquer hora, sem cadastro (ver [Acesso e limites](#acesso-e-limites)). O que ficou funciona como base: chat com histórico, busca no Pinecone e a fila de modelos da Groq.
+O código agrícola do CultivAI já saiu: cadastro de cultivos, Painel, ZARC, clima, mapas e as checagens agronômicas. O login também saiu: o assistente é aberto a todos, a qualquer hora, sem cadastro (ver [Acesso e limites](#acesso-e-limites)).
+
+A base está indexada (ver [A base do chat](#a-base-do-chat)): as 120 questões de 2008, 2011 e 2014, cada uma com o gabarito oficial ou o padrão de resposta, as 40 disciplinas do PPC, o texto do PPC e a portaria do INEP de 2026 com as diretrizes da prova de ADS. O limiar de relevância foi medido de novo com essa base.
 
 Ainda falta:
 
-1. **Ingestão das provas:** uma questão por trecho, com ano, número, gabarito e disciplina como metadados. O PPC é dividido por disciplina. Até lá, o namespace `enade-llama` está vazio, e o chat responde que não encontrou base nas fontes.
-2. **Modos do assistente:** tirar dúvidas, explicar uma questão e treino, com o gabarito vindo dos metadados.
+1. **Modos do assistente:** tirar dúvidas, explicar uma questão e treino. Hoje o modelo às vezes explica um conceito com o conhecimento próprio quando a base não o cobre, o que as instruções proíbem.
+2. **Busca por tema:** a busca é só semântica, e uma questão cujo texto é quase todo figura ou código pode não aparecer (a de terceira forma normal de 2011 não aparece para "normalização"). Um resumo do tema de cada questão, gravado junto, deve resolver.
 3. **Módulo de avaliação:** cada configuração (modelo × sem RAG × RAG só com provas × RAG com provas e PPC), com as edições de teste (2017 e 2021) fora do índice.
-4. **Calibrar o limiar de relevância** (`LIMIAR_RELEVANCIA` em `src/lib/embeddings.mjs`) com a base nova.
 
 ## Stack
 
@@ -58,13 +59,11 @@ src/
     limites.ts                limites por visitante e por rede, e as mensagens de limite
     marca.js                  nome do app e email de contato
 scripts/
-  check-pdfs.mjs            → checagem local dos PDFs antes de ingerir (não gasta cota)
-  ingest-pdfs.mjs           → extrai o texto, gera os embeddings e indexa no Pinecone (ainda com o corte por tamanho do CultivAI)
+  ingerir-base.mjs          → monta a base do chat no Pinecone (questões, disciplinas, PPC e portaria)
   ocr-pdf.ps1               → texto de um PDF com a camada de texto corrompida (só Windows)
   extrair-texto-pdf.py      → texto das provas e padrões de resposta, com as colunas na ordem e as fontes decodificadas
   extrair-questoes.mjs      → provas em questões, com gabarito e padrão de resposta (docs-enade/dados/questoes.json)
   extrair-disciplinas.mjs   → planos de ensino do PPC em disciplinas (docs-enade/dados/disciplinas.json)
-  remover-documento.mjs     → tira um documento da base
   verify-ingest.mjs         → consulta avulsa ao Pinecone
   test-integrations.mjs     → testa embeddings, Pinecone e Groq
   relatorio-chat.mjs        → cota da IA, versões do prompt, respostas com 👎 e perguntas com pouca cobertura
@@ -76,7 +75,7 @@ docs-enade/                 → PDFs das provas, gabaritos, padrões de resposta
 
 1. Identifica o visitante pelo cookie (e cria o cookie na primeira pergunta).
 2. Lê do MongoDB as últimas mensagens da conversa aberta, grava a pergunta e confere os limites de uso (ver abaixo).
-3. Gera o embedding da pergunta e busca 5 trechos no Pinecone; ficam até 3 com score acima do limiar. Perguntas curtas de continuação ("e a alternativa C?") são juntadas com a anterior antes da busca.
+3. Gera o embedding da pergunta e busca 6 trechos no Pinecone; ficam até 4 com score acima do limiar. Cada trecho vai para a IA com o rótulo de onde veio ("ENADE 2014, questão 12"), que ela usa para citar a fonte. Perguntas curtas de continuação ("e a alternativa C?") são juntadas com a anterior antes da busca.
 4. Monta o prompt (`src/lib/prompt.ts`): responder só com base nos trechos, citar a fonte com 📘 e dizer que não há base quando não houver.
 5. Envia à fila de modelos e grava a resposta com as fontes, o maior score da busca, o modelo, os tokens e o tempo de resposta.
 
@@ -153,6 +152,21 @@ Cada extrator termina com um relatório do que achou e do que precisa de revisã
 **`questoes.json`**: 200 questões (40 por edição: 35 objetivas e 5 discursivas). Cada uma traz edição, número, tipo, componente (formação geral ou específico), conjunto (`indice` ou `teste`), enunciado, alternativas, gabarito oficial (ou anulada) e padrão de resposta das discursivas. O campo `revisar` aponta o que conferir no PDF: alternativas em figura ou em código, que não se separam do enunciado, e as questões que vêm do OCR. As discursivas 9 e 10 de 2008 (formação geral) não têm padrão de resposta no arquivo do INEP.
 
 **`disciplinas.json`**: as 40 disciplinas obrigatórias do PPC, com código, semestre, aulas, uso de laboratório, conhecimentos essenciais, ementa, objetivos, conteúdo programático e bibliografias. Nome, código, semestre e aulas vêm da estrutura curricular, copiada no script; o resto vem do OCR e pode ter erros de leitura.
+
+### A base do chat
+
+`npm run ingerir` monta a base no Pinecone, no namespace `enade-llama`. Sem opções, só mostra o que seria gravado e não gasta cota; `npm run ingerir -- --gravar` gera os embeddings e grava. Precisa dos dois JSON acima e do `.txt` do PPC. Rode de novo sempre que eles mudarem: cada trecho tem um id fixo, então gravar de novo sobrescreve, e o que deixou de existir é apagado.
+
+| Trechos | Quantos | Rótulo (o que a IA usa para citar) |
+|---|---|---|
+| Questões de 2008, 2011 e 2014, uma por trecho, com alternativas e gabarito oficial ou padrão de resposta | 120 | "ENADE 2014, questão 12" |
+| Disciplinas do PPC, uma por trecho, e a matriz curricular (as disciplinas de cada semestre) | 41 | "PPC do curso de ADS do IFSP Pirituba, disciplina Estruturas de Dados" |
+| Resto do PPC (perfil do egresso, objetivos, avaliação, estágio...), em trechos de frases inteiras | 166 | "PPC do curso de ADS do IFSP Pirituba" |
+| Portaria INEP nº 169/2026, com as diretrizes da prova de ADS a partir de 2026 | 6 | "Portaria INEP nº 169/2026" |
+
+Ficam de fora as edições de teste (2017 e 2021), a matriz curricular em imagem (ilegível no OCR), a equipe de trabalho do PPC (nomes e currículos de pessoas) e as listas de legislação e referências. O índice do Pinecone é o mesmo do CultivAI, que usa outro namespace (`embrapa-llama`); o script só lê e apaga ids do próprio formato, no próprio namespace.
+
+O título e o link de cada documento, que aparecem nas fontes da resposta, ficam em `src/lib/documentos.json`.
 
 ## Variáveis de ambiente
 

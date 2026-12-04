@@ -14,7 +14,7 @@ if (!casos.length) {
 
 const host = process.env.PINECONE_INDEX_HOST?.replace(/^https?:\/\//, '');
 const pineconeApiKey = process.env.PINECONE_API_KEY;
-// --namespace outro: confere uma base de teste (por exemplo, gravada com ingest-pdfs --namespace)
+// --namespace outro: confere uma base de teste (por exemplo, gravada com ingerir-base --namespace)
 // nos mesmos casos, para comparar com a base em uso antes de trocar NAMESPACE_DA_BASE.
 const iNamespace = process.argv.indexOf('--namespace');
 const namespace = iNamespace >= 0 ? process.argv[iNamespace + 1] : NAMESPACE_DA_BASE;
@@ -58,10 +58,17 @@ for (const caso of casos) {
         process.exit(2);
     }
 
-    const noAlvo = matches.filter((m) => caso.fontesAceitas.includes(String(m.metadata?.fonte))).length;
-    const acimaDoLimiar = matches.filter((m) => m.score >= limiarScore).length;
     const melhor = matches.length ? Math.max(...matches.map((m) => m.score)) : 0;
-    const ok = noAlvo === matches.length && acimaDoLimiar === matches.length && matches.length === topK;
+    // Caso fora do tema: nenhum trecho pode passar do limiar (a IA deve dizer que não tem base).
+    // Os outros: os topK trechos acima do limiar e todos das fontes esperadas.
+    const fontesAceitas = caso.fontesAceitas ?? [];
+    const noAlvo = caso.foraDoTema
+        ? matches.filter((m) => m.score < limiarScore).length
+        : matches.filter((m) => fontesAceitas.includes(String(m.metadata?.fonte))).length;
+    const acimaDoLimiar = matches.filter((m) => m.score >= limiarScore).length;
+    const ok = caso.foraDoTema
+        ? acimaDoLimiar === 0
+        : noAlvo === matches.length && acimaDoLimiar === matches.length && matches.length === topK;
 
     let situacao;
     if (ok) { situacao = 'passou'; passaram++; }
@@ -71,6 +78,8 @@ for (const caso of casos) {
     resultados.push({ caso, situacao, melhor, noAlvo, total: matches.length, matches });
 }
 
+const esperado = (caso) => (caso.foraDoTema ? `fora do tema: tudo abaixo de ${limiarScore}` : caso.fontesAceitas.join(' ou '));
+
 console.log(`\nModelo: ${MODELO_EMBEDDING} | limiar: ${limiarScore} | topK: ${topK} | casos: ${casos.length}\n`);
 console.log('situação'.padEnd(17) + 'melhor'.padStart(8) + '  no alvo  ' + 'fonte esperada');
 console.log('-'.repeat(96));
@@ -79,7 +88,7 @@ for (const r of resultados) {
         r.situacao.padEnd(17) +
         r.melhor.toFixed(4).padStart(8) +
         `   ${r.noAlvo}/${r.total}     ` +
-        r.caso.fontesAceitas.join(' ou ').slice(0, 58)
+        esperado(r.caso).slice(0, 58)
     );
 }
 console.log('-'.repeat(96));
@@ -87,10 +96,10 @@ console.log(`\npassaram: ${passaram} | falharam: ${falharam} | falhas conhecidas
 
 for (const r of resultados.filter((x) => x.situacao !== 'passou')) {
     console.log(`\n• ${r.caso.pergunta}`);
-    console.log(`  esperado: ${r.caso.fontesAceitas.join(' ou ')}`);
+    console.log(`  esperado: ${esperado(r.caso)}`);
     for (const m of r.matches) {
-        const marca = r.caso.fontesAceitas.includes(String(m.metadata?.fonte)) ? '  ok ' : '  !! ';
-        console.log(`${marca}${m.score.toFixed(4)}  ${m.metadata?.fonte}  (p. ${m.metadata?.pagina ?? '?'})`);
+        const certo = r.caso.foraDoTema ? m.score < limiarScore : r.caso.fontesAceitas.includes(String(m.metadata?.fonte));
+        console.log(`${certo ? '  ok ' : '  !! '}${m.score.toFixed(4)}  ${m.metadata?.rotulo ?? m.metadata?.fonte}  (p. ${m.metadata?.pagina ?? '?'})`);
     }
     if (r.caso.falhaConhecida) console.log(`  falha conhecida: ${r.caso.falhaConhecida}`);
 }

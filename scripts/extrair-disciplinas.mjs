@@ -13,6 +13,7 @@
 // bibliografias. O relatório no fim aponta o que não foi achado.
 import fs from 'node:fs';
 import path from 'node:path';
+import { acharTextoDoPpc, paginasDoPpc } from './lib/ppc.mjs';
 
 const PASTA = process.argv[2] || './docs-enade';
 const SAIDA = path.join(PASTA, 'dados', 'disciplinas.json');
@@ -69,20 +70,6 @@ const SEMANAS_POR_SEMESTRE = 20;
 
 // ---------------------------------------------------------------- leitura
 
-function acharTexto() {
-    const dir = path.join(PASTA, 'ppc');
-    const txt = fs.existsSync(dir) && fs.readdirSync(dir).find((f) => /\.txt$/i.test(f) && !/\.ocr\.txt$/i.test(f));
-    if (!txt) {
-        console.error(`Nenhum texto do PPC em ${dir}. Gere-o com scripts/ocr-pdf.ps1 (o PDF é digitalizado).`);
-        process.exit(1);
-    }
-    return path.join(dir, txt);
-}
-
-// Cabeçalho e rodapé de cada página, com os erros do OCR ("ANÁUSE E DESENVOCVIMENTO").
-const CABECALHO = /^\W{0,3}(?:o\s+)?SÃO PAULO PIRITUBA TECNOLOGIA EM \S+ E \S+ DE SISTEMAS\s*/;
-// O OCR às vezes põe uma palavra solta entre o rodapé e o número ("Sistemas em: 172").
-const RODAPE = /\s*Projeto Pedagógico do Curso de Tecnologia em Análise e Desenvolvimento de Sistemas(?:\s+\S{1,4}){0,2}\s+\d+\s*$/;
 // Logotipo do instituto no alto do primeiro plano de ensino de cada disciplina, com restos do OCR
 // ("INSTITUTO FEDERAL aaa DE EDUCAÇÃO"). Fica no fim do bloco da disciplina anterior.
 const LOGOTIPO = /INSTITUTO FEDERAL (?:\S{1,4} )?DE EDUCA[\s\S]*$/;
@@ -90,11 +77,6 @@ const LOGOTIPO = /INSTITUTO FEDERAL (?:\S{1,4} )?DE EDUCA[\s\S]*$/;
 const TITULO_DO_SEMESTRE = /\s*\b\d{2}\.\d\.\s*\d{1,2}\s*Semestre\b/g;
 // Restos do logotipo depois do último ponto ("2010. ona", "2006.535 p. oan ao").
 const RESTOS_NO_FIM = /([.\d>)])(?:\s+[a-z]{1,3})+\s*$/;
-
-function paginasLimpas(arquivo) {
-    return fs.readFileSync(arquivo, 'utf-8').replace(/^﻿/, '').split('\f')
-        .map((p) => p.normalize('NFC').replace(/\s+/g, ' ').trim().replace(CABECALHO, '').replace(RODAPE, ''));
-}
 
 // ---------------------------------------------------------------- planos de ensino
 
@@ -175,8 +157,8 @@ function identificacao(bloco) {
 
 // ---------------------------------------------------------------- principal
 
-const arquivo = acharTexto();
-const paginas = paginasLimpas(arquivo);
+const arquivo = acharTextoDoPpc(PASTA);
+const paginas = paginasDoPpc(arquivo);
 
 // Página de cada posição do texto, para registrar onde cada plano começa.
 let texto = '';

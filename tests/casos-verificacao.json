@@ -3,8 +3,55 @@
   "formatoDeUmCaso": {
     "pergunta": "texto da pergunta, como um estudante escreveria",
     "fontesAceitas": ["nome-do-arquivo.pdf que deve aparecer nos resultados"],
+    "foraDoTema": "opcional: true quando nenhum trecho pode passar do limiar (pergunta sem relação com o ENADE)",
     "observacao": "opcional: por que esse caso existe",
     "falhaConhecida": "opcional: motivo de uma falha já documentada (não derruba a suíte)"
   },
-  "casos": []
+  "casos": [
+    {
+      "pergunta": "Como o ENADE de Análise e Desenvolvimento de Sistemas é organizado?",
+      "fontesAceitas": ["Portaria-inep-169-2026-04-14.pdf"],
+      "observacao": "sugestão de pergunta da tela do chat; a resposta está na portaria de 2026"
+    },
+    {
+      "pergunta": "quantas questões tem a prova do enade de ADS",
+      "fontesAceitas": ["Portaria-inep-169-2026-04-14.pdf", "2008_TECNOLOGIA_DESENVOLVIMENTO_SISTEMAS.pdf"]
+    },
+    {
+      "pergunta": "Quais conteúdos de engenharia de software caem no ENADE?",
+      "fontesAceitas": ["PPC - PLANO PEDAGÓGICO DE CURSO.pdf", "Portaria-inep-169-2026-04-14.pdf", "2008_TECNOLOGIA_DESENVOLVIMENTO_SISTEMAS.pdf", "2011_ANALISE_E_DESENVOLVIMENTO_DE_SISTEMAS.pdf", "2014_40_tecnologia_analise_desenv_sistemas.pdf"],
+      "observacao": "sugestão de pergunta da tela do chat; deve trazer disciplinas do PPC, a portaria ou questões"
+    },
+    {
+      "pergunta": "O que é normalização em banco de dados?",
+      "fontesAceitas": ["2014_40_tecnologia_analise_desenv_sistemas.pdf", "2008_TECNOLOGIA_DESENVOLVIMENTO_SISTEMAS.pdf", "2011_ANALISE_E_DESENVOLVIMENTO_DE_SISTEMAS.pdf", "PPC - PLANO PEDAGÓGICO DE CURSO.pdf"],
+      "observacao": "a questão 22 de 2014 trata de normalização"
+    },
+    {
+      "pergunta": "questões do enade sobre UML e diagrama de classes",
+      "fontesAceitas": ["2008_TECNOLOGIA_DESENVOLVIMENTO_SISTEMAS.pdf", "2011_ANALISE_E_DESENVOLVIMENTO_DE_SISTEMAS.pdf", "2014_40_tecnologia_analise_desenv_sistemas.pdf"]
+    },
+    {
+      "pergunta": "qual a ementa de estrutura de dados",
+      "fontesAceitas": ["PPC - PLANO PEDAGÓGICO DE CURSO.pdf", "2008_TECNOLOGIA_DESENVOLVIMENTO_SISTEMAS.pdf", "2011_ANALISE_E_DESENVOLVIMENTO_DE_SISTEMAS.pdf", "2014_40_tecnologia_analise_desenv_sistemas.pdf"],
+      "observacao": "o primeiro resultado deve ser a disciplina Estruturas de Dados do PPC"
+    },
+    {
+      "pergunta": "como funciona o estágio no curso de ADS?",
+      "fontesAceitas": ["PPC - PLANO PEDAGÓGICO DE CURSO.pdf"]
+    },
+    {
+      "pergunta": "qual a receita de bolo de cenoura?",
+      "foraDoTema": true
+    },
+    {
+      "pergunta": "quem ganhou a copa do mundo de 2022?",
+      "foraDoTema": true
+    },
+    {
+      "pergunta": "como plantar tomate na varanda",
+      "foraDoTema": true,
+      "observacao": "assunto do CultivAI: confirma que a base do ENADE não responde perguntas de agricultura"
+    }
+  ]
 }

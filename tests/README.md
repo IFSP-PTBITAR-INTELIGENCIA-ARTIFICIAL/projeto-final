@@ -2,7 +2,7 @@
 
 ## Verificação técnica da base
 
-Confere se as provas e o PPC foram indexados corretamente no Pinecone: para cada pergunta, se os melhores resultados vêm do documento esperado, com score de similaridade acima do limiar do modelo de embedding. O limiar fica em `src/lib/embeddings.mjs`, junto com o modelo, porque a escala dos scores muda de um modelo para outro. O valor atual (0,35) veio do CultivAI e precisa ser medido de novo com esta base.
+Confere se as provas e o PPC foram indexados corretamente no Pinecone: para cada pergunta, se os melhores resultados vêm do documento esperado, com score de similaridade acima do limiar do modelo de embedding. O limiar fica em `src/lib/embeddings.mjs`, junto com o modelo, porque a escala dos scores muda de um modelo para outro. O valor atual, 0,25, foi medido em 04/12/2026 com a base completa: o melhor trecho de perguntas de estudo ficou entre 0,27 e 0,53, e o de perguntas fora do tema, entre 0,12 e 0,23 (detalhes no comentário do limiar).
 
 **O que isto não faz:** avaliar se a resposta final do assistente está correta. Isso é o módulo de avaliação (acurácia, fundamentação, direcionamento ao curso, recusa, latência e tokens), ainda a fazer.
 
@@ -22,9 +22,10 @@ node scripts/verify-ingest.mjs "sua pergunta"            # só lista os resultad
 
 ### Os casos
 
-Ficam em [`casos-verificacao.json`](casos-verificacao.json), vazio até a ingestão das provas. Cada caso tem a pergunta e as fontes aceitas (`formatoDeUmCaso` mostra os campos). Escreva cada pergunta a partir de um trecho real do documento: pergunta vaga casa com vários arquivos e produz reprovação falsa.
+Ficam em [`casos-verificacao.json`](casos-verificacao.json). Cada caso tem a pergunta e as fontes aceitas (`formatoDeUmCaso` mostra os campos). Escreva cada pergunta a partir de um trecho real do documento: pergunta vaga casa com vários arquivos e produz reprovação falsa.
 
 - **`fontesAceitas`** aceita mais de um arquivo, para quando dois documentos são resposta legítima.
+- **`foraDoTema: true`** marca uma pergunta sem relação com o ENADE (receita, futebol, agricultura): passa se nenhum trecho chegar ao limiar. São esses casos que seguram o limiar: baixá-lo demais faz um deles reprovar.
 - **`falhaConhecida`** marca um caso que reprova por um problema já documentado: aparece no relatório, mas não derruba a suíte.
 
 ## Acessibilidade

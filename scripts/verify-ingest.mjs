@@ -64,7 +64,8 @@ matches.forEach((m, i) => {
     if (okScore) acimaDoLimiar++;
     if (okFonte) doPdfEsperado++;
 
-    console.log(`${i + 1}. [${okScore && okFonte ? '✅' : '⚠️ '}] score ${m.score.toFixed(4)} — ${fonte} (${pagina})`);
+    const rotulo = m.metadata?.rotulo ? `${m.metadata.rotulo} — ` : '';
+    console.log(`${i + 1}. [${okScore && okFonte ? '✅' : '⚠️ '}] score ${m.score.toFixed(4)} — ${rotulo}${fonte} (${pagina})`);
     console.log(`   "${texto.slice(0, 160).replace(/\s+/g, ' ')}..."\n`);
 });
 

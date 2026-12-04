@@ -12,7 +12,8 @@
     "acessibilidade": "node tests/acessibilidade.mjs",
     "checar-tokens": "node tests/tokens.mjs",
     "extrair-questoes": "node scripts/extrair-questoes.mjs",
-    "extrair-disciplinas": "node scripts/extrair-disciplinas.mjs"
+    "extrair-disciplinas": "node scripts/extrair-disciplinas.mjs",
+    "ingerir": "node scripts/ingerir-base.mjs"
   },
   "dependencies": {
     "dotenv": "^17.4.2",

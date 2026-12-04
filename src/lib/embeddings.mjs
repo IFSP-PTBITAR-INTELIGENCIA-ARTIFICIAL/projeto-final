@@ -9,13 +9,17 @@ export const MODELO_EMBEDDING = 'llama-text-embed-v2';
 export const DIMENSOES = 768;
 export const NAMESPACE_DA_BASE = 'enade-llama';
 
-// A escala dos scores muda com o modelo e com a base. Os valores abaixo vêm do CultivAI (base da
-// Embrapa, medidos em 28/10/2026: perguntas do tema de 0,37 a 0,57, fora do tema até 0,30) e
-// precisam ser medidos de novo com as provas e o PPC indexados (tests/verificar-base.mjs).
-export const LIMIAR_RELEVANCIA = 0.35;
-// Faixas do relatório do chat (npm run relatorio-chat), na escala deste modelo
-export const FAIXA_FORA_DO_TEMA = 0.32;
-export const FAIXA_POUCA_COBERTURA = 0.42;
+// A escala dos scores muda com o modelo e com a base: meça de novo ao mudar um dos dois
+// (tests/verificar-base.mjs). Medido em 04/12/2026, com as provas de 2008, 2011 e 2014, o PPC e a
+// portaria indexados (scripts/ingerir-base.mjs): o melhor trecho de 16 perguntas de estudo ficou
+// entre 0,27 ("LGPD e proteção de dados") e 0,53 ("questões sobre UML"); o de 6 perguntas fora do
+// tema, entre 0,12 e 0,23 ("oi, tudo bem?"). O 0,35 que veio do CultivAI deixava sem base
+// perguntas válidas como "chave primária e chave estrangeira" (0,285).
+export const LIMIAR_RELEVANCIA = 0.25;
+// Faixas do relatório do chat (npm run relatorio-chat), na escala deste modelo: abaixo da
+// primeira, a pergunta não tinha base; até a segunda, a base cobria pouco o assunto.
+export const FAIXA_FORA_DO_TEMA = 0.25;
+export const FAIXA_POUCA_COBERTURA = 0.32;
 
 const LOTE = 90; // o Pinecone aceita até 96 textos por chamada
 
