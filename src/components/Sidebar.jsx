@@ -1,18 +1,19 @@
 "use client"
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { MessageCircle, CircleUser, GraduationCap } from 'lucide-react';
+import { MessageCircle, House, GraduationCap } from 'lucide-react';
 import { NOME_DO_APP } from '@/lib/marca';
-import BotaoSair from './BotaoSair';
 import BotaoTema from './BotaoTema';
 import styles from './Sidebar.module.css';
 
 // Ícones de traço (lucide), os mesmos da página inicial: os emojis mudavam de desenho em cada
 // aparelho e davam um ar pouco sério à navegação.
 const LINKS = [
+    { href: '/', icone: House, rotulo: 'Início' },
     { href: '/chatbot', icone: MessageCircle, rotulo: 'Assistente' },
-    { href: '/conta', icone: CircleUser, rotulo: 'Minha Conta' },
 ];
+
+const ativo = (pathname, href) => (href === '/' ? pathname === '/' : pathname === href || pathname.startsWith(`${href}/`));
 
 export default function Sidebar() {
     const pathname = usePathname();
@@ -28,16 +29,19 @@ export default function Sidebar() {
 
             <nav className={styles.nav}>
                 {LINKS.map(({ href, icone: Icone, rotulo }) => (
-                    <Link key={href} href={href} className={`${styles.link} ${pathname === href || pathname.startsWith(`${href}/`) ? styles.ativo : ''}`}>
+                    <Link key={href} href={href} className={`${styles.link} ${ativo(pathname, href) ? styles.ativo : ''}`}>
                         <Icone size={20} aria-hidden="true" className={styles.icone} /> <span className={styles.rotulo}>{rotulo}</span>
                     </Link>
                 ))}
             </nav>
 
-            {/* No celular some (fica em Minha Conta): ver Sidebar.module.css */}
+            {/* Tema: no computador, botão com texto no pé da barra; no celular, só o ícone, na
+                ponta da navegação do rodapé (ver Sidebar.module.css). */}
             <div className={styles.rodape}>
                 <BotaoTema larguraTotal />
-                <BotaoSair larguraTotal />
+            </div>
+            <div className={styles.temaCelular}>
+                <BotaoTema variante="discreto" apenasIcone />
             </div>
         </aside>
     );

@@ -1,4 +1,4 @@
-/* Topo das páginas públicas. Com a letra do celular aumentada, o logo, "Entrar" e "Criar conta"
+/* Topo das páginas públicas. Com a letra do celular aumentada, o logo, o tema e "Abrir o assistente"
    não cabiam numa linha e o botão saía da tela: agora o nome ao lado do logo some da vista
    (continua como nome do link) e, se ainda faltar espaço, os botões descem para outra linha. */
 .topo {
@@ -52,17 +52,6 @@
     margin-left: auto;
 }
 
-.entrar {
-    color: var(--text-secondary);
-    font-weight: 500;
-    text-decoration: none;
-}
-
-.entrar:hover,
-.entrar:focus-visible {
-    color: var(--primary-dark);
-}
-
 @container topo (max-width: 22rem) {
     .marcaTexto {
         position: absolute;
@@ -80,7 +69,7 @@
     }
 }
 
-/* Links das seções da página inicial: só em telas largas; no celular ficam Entrar e Criar conta. */
+/* Links das seções da página inicial: só em telas largas; no celular fica só "Abrir o assistente". */
 .secoes {
     display: none;
     gap: 1.5rem;

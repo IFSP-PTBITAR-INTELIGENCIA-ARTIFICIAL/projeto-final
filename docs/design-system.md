@@ -4,8 +4,6 @@ Cores, raios, sombras e camadas das telas saem dos tokens de [`src/styles/variab
 
 **A regra:** em CSS e em `style={{ }}`, use `var(--token)`. Se nenhum token serve, crie um em `variables.css`, com um comentário dizendo para que serve, em vez de escrever o valor na tela.
 
-**A exceção:** o email de recuperação de senha (`src/app/api/auth/esqueci-senha/route.js`) usa cores escritas por extenso, porque programas de email não entendem variáveis de CSS.
-
 **Quem confere:** `npm run checar-tokens` (`tests/tokens.mjs`) procura cor escrita fora dos tokens (hexadecimal, `rgb`/`hsl` e nomes como `white`) e roda no CI a cada PR. Comentários ficam de fora.
 
 **Catálogo:** com o `npm run dev` no ar, [http://localhost:3000/componentes](http://localhost:3000/componentes) mostra os tokens de cor e cada componente em todas as variações. Em produção, o endereço não existe.
@@ -36,7 +34,7 @@ Antes de usar um texto novo sobre um fundo novo, confira o contraste (4,5:1 para
 
 ## Tema escuro
 
-O botão de tema (`src/components/BotaoTema.jsx`) fica no topo das páginas públicas, na barra lateral do computador e em Minha Conta. Ele põe `data-tema="escuro"` no `<html>`, e `variables.css` troca o valor dos tokens. A escolha fica salva no navegador; sem escolha, vale o tema do aparelho. Um script no `<head>` (`src/lib/tema.js`) aplica o tema antes da página aparecer, para não piscar o claro. A impressão sai sempre no tema claro.
+O botão de tema (`src/components/BotaoTema.jsx`) fica no topo das páginas públicas e na navegação do chat (com texto na barra lateral do computador, só o ícone na barra do rodapé do celular). Ele põe `data-tema="escuro"` no `<html>`, e `variables.css` troca o valor dos tokens. A escolha fica salva no navegador; sem escolha, vale o tema do aparelho. Um script no `<head>` (`src/lib/tema.js`) aplica o tema antes da página aparecer, para não piscar o claro. A impressão sai sempre no tema claro.
 
 **A regra que faz o tema funcionar:** no escuro, `--primary` e `--primary-dark` viram verdes claros, para texto. Por isso, um fundo verde com texto branco por cima usa `--primary-fill` ou `--primary-dark-fill`, nunca `--primary` ou `--primary-dark`. Da mesma forma, um cartão usa `--surface`, e não `--white`: o `--white` é o branco fixo do texto sobre os fundos coloridos.
 
@@ -73,20 +71,20 @@ Ficam em [`src/components/ui/`](../src/components/ui/), em TypeScript: o editor 
 import Botao from '@/components/ui/Botao';
 
 <Botao onClick={salvar}>Salvar</Botao>                                   // principal, tamanho m
-<Botao href="/cadastro" pilula icone={Plus}>Criar conta</Botao>  // link com cara de botão
+<Botao href="/chatbot" pilula>Abrir o assistente</Botao>  // link com cara de botão
 <Botao variante="neutro" tamanho="p" icone={Pencil}>Editar</Botao>
 <Botao variante="discreto" apenasIcone icone={X} rotulo="Fechar a lista" />   // só ícone: rotulo é obrigatório
-<Botao type="submit" tamanho="g" larguraTotal carregando={enviando} textoCarregando="Salvando...">Salvar senha nova</Botao>
+<Botao type="submit" tamanho="g" larguraTotal carregando={enviando} textoCarregando="Enviando...">Enviar</Botao>
 ```
 
 | Variante | Para quê |
 | --- | --- |
 | `principal` | A ação principal da tela: uma por tela, de preferência |
-| `secundario` | Ação importante, mas não a principal (Nova conversa, Trocar senha) |
+| `secundario` | Ação importante, mas não a principal (Nova conversa) |
 | `neutro` | Ações comuns (Editar, Cancelar, Imprimir) |
 | `discreto` | Ícones de apoio, sem borda (ouvir, avaliar, copiar, tirar um item) |
 | `perigo` | Confirmar uma exclusão (fundo vermelho) |
-| `perigoDiscreto` | Abrir uma exclusão ou sair da conta (texto vermelho, sem fundo) |
+| `perigoDiscreto` | Abrir uma exclusão (texto vermelho, sem fundo) |
 | `claro` | Sobre o verde-escuro |
 
 Tamanhos: `p` (36 px de altura; 40 no celular), `m` (44 px), `g` (52 px). Com `aria-pressed` ou `aria-expanded` verdadeiro, `neutro` e `discreto` ficam verdes (ligado ou aberto). Com `href`, vira link (`<Link>`; `<a>` para `http` e `mailto:`). Não usa hooks: serve também nas páginas de servidor.
@@ -95,7 +93,7 @@ Tamanhos: `p` (36 px de altura; 40 no celular), `m` (44 px), `g` (52 px). Com `a
 
 ```tsx
 <Aviso tipo="erro">{erro}</Aviso>            // anunciado na hora (role="alert")
-<Aviso tipo="sucesso">Senha alterada.</Aviso> // anunciado sem interromper (role="status")
+<Aviso tipo="sucesso">Conversa apagada.</Aviso> // anunciado sem interromper (role="status")
 <Aviso tipo="alerta" papel="note">...</Aviso> // já vem na página: não é anunciado
 ```
 
@@ -123,8 +121,8 @@ O rótulo, a dica e o erro já chegam ligados ao controle (`htmlFor`/`id`, `aria
 ```tsx
 import Campo, { Entrada, Selecao, AreaTexto, classeDoControle } from '@/components/ui/Campo';
 
-<Entrada rotulo="Nome" obrigatorio erro={erroNome} dica="Aparece em Minha Conta." value={nome} onChange={...} />
-<Entrada rotulo="Senha" type="password" acessorio={<Link href="/esqueci-senha">Esqueci a senha</Link>} />  // com mostrar/esconder
+<Entrada rotulo="Nome" obrigatorio erro={erroNome} dica="Exemplo de campo com dica." value={nome} onChange={...} />
+<Entrada rotulo="Senha" type="password" />  // com mostrar/esconder
 <Selecao rotulo="Edição da prova"><option value="">Todas</option></Selecao>
 <AreaTexto rotulo="Observações" opcional rows={4} />
 <Campo rotulo="Outro controle" obrigatorio>{(ligacao) => <MeuControle id={ligacao.id} className={ligacao.className} />}</Campo>

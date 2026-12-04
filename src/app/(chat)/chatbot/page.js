@@ -1,7 +1,6 @@
 "use client";
 import { useState, useEffect, useLayoutEffect, useRef } from "react";
 import ReactMarkdown from 'react-markdown';
-import { useRouter } from "next/navigation";
 import ContadorPerguntas from "@/components/ContadorPerguntas";
 import Botao from "@/components/ui/Botao";
 import Aviso from "@/components/ui/Aviso";
@@ -100,7 +99,7 @@ function quando(data) {
 }
 
 // A conversa aberta fica guardada neste navegador, para voltar a ela ao recarregar a página.
-// Um id que não é da pessoa (outra conta no mesmo navegador) é ignorado pela API.
+// Um id que não é deste navegador (link de outra pessoa, cookie apagado) é ignorado pela API.
 const CHAVE_CONVERSA_ABERTA = "assistente-enade:conversaAberta";
 const lerConversaAberta = () => {
   try { return localStorage.getItem(CHAVE_CONVERSA_ABERTA); } catch { return null; }
@@ -148,10 +147,8 @@ function quebrarFraseLonga(frase) {
 }
 
 export default function Chat() {
-  const router = useRouter();
   const [messages, setMessages] = useState([]);
   const [inputValue, setInputValue] = useState("");
-  const [user, setUser] = useState(null);
   const [loading, setLoading] = useState(true);
   const [copied, setCopied] = useState(false);
   const [restantes, setRestantes] = useState(null);
@@ -182,7 +179,7 @@ export default function Chat() {
     document.addEventListener("keydown", esc);
     return () => { document.removeEventListener("pointerdown", fora); document.removeEventListener("keydown", esc); };
   }, [menuAberto]);
-  // "Apagar conversa" confirma na própria tela (ConfirmarNaTela), como a exclusão em Minha Conta. Ao fechar, o foco volta ao botão que abriu a confirmação.
+  // "Apagar conversa" confirma na própria tela (ConfirmarNaTela). Ao fechar, o foco volta ao botão que abriu a confirmação.
   const [confirmandoApagar, setConfirmandoApagar] = useState(false);
   const origemApagarRef = useRef(null);
   // O reconhecimento de fala do navegador funciona no Chrome e no Edge (inclusive no Android),
@@ -230,15 +227,7 @@ export default function Chat() {
       const conversaDoLink = parametros.get("conversa");
       const perguntaDoLink = parametros.get("pergunta");
       try {
-        const resUser = await fetch('/api/user');
-        if (resUser.ok) {
-          const dataU = await resUser.json();
-          setUser(dataU.user);
-        } else {
-          router.push('/login');
-          return;
-        }
-
+        // Sem login: as conversas são as deste navegador (cookie anônimo, src/lib/visitante.ts).
         const aberta = conversaDoLink || lerConversaAberta();
         const resHistory = await fetch(`/api/chat/history${aberta ? `?conversa=${encodeURIComponent(aberta)}` : ""}`);
         // Uma carga que ficou para trás (a página foi montada de novo, o que o React faz em
@@ -266,7 +255,7 @@ export default function Chat() {
     let ativo = true;
     loadData();
     return () => { ativo = false; };
-  }, [router]);
+  }, []);
 
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
@@ -283,7 +272,6 @@ export default function Chat() {
   const copyHistory = () => {
     const debugData = {
       timestamp: new Date().toISOString(),
-      user: user,
       history: messages.map(m => ({
         id: m.id,
         sender: m.sender,
@@ -410,27 +398,33 @@ export default function Chat() {
       });
 
       const data = await response.json();
+      // Também nas falhas: a pergunta que falhou depois de passar pelo limite conta nele.
+      if (typeof data.restantesHoje === "number") setRestantes(data.restantesHoje);
 
       let respostaTexto = `Desculpe, ocorreu um erro ao se comunicar com o ${NOME_DO_APP}.`;
       let fontes = [];
       let semBase = null;
+      // Limite de uso ou falha: aparece como aviso, com título e o motivo (src/lib/limites.ts)
+      let aviso = null;
 
       if (data.success) {
         respostaTexto = data.resposta || "Sem resposta em texto.";
         if (Array.isArray(data.fontes)) fontes = data.fontes;
         if (data.semBase) semBase = data.semBase;
-        if (typeof data.restantesHoje === "number") setRestantes(data.restantesHoje);
         if (data.conversaId) setConversaId(data.conversaId);
       } else if (data.message) {
-        respostaTexto = data.message; // mostra o motivo real (limite, 401, Groq indisponível...)
+        respostaTexto = data.message; // o motivo real (limite de perguntas, cota da IA...)
+        aviso = data.titulo || "Não foi possível responder";
+        if (data.motivo === "dia") setRestantes(0);
       }
 
       // O id do banco substitui o provisório, para a resposta poder ser avaliada.
-      setMessages((prev) => prev.map(msg => msg.id === loadingId ? { ...msg, id: data.mensagemId || loadingId, text: respostaTexto, fontes, semBase } : msg));
-      setAnuncio(`Resposta do ${NOME_DO_APP}: ${frasesParaFala(respostaTexto).join(" ")}`);
+      setMessages((prev) => prev.map(msg => msg.id === loadingId ? { ...msg, id: data.mensagemId || loadingId, text: respostaTexto, fontes, semBase, aviso } : msg));
+      setAnuncio(aviso ? `${aviso}. ${respostaTexto}` : `Resposta do ${NOME_DO_APP}: ${frasesParaFala(respostaTexto).join(" ")}`);
     } catch (err) {
-      setMessages((prev) => prev.map(msg => msg.id === loadingId ? { ...msg, text: "Ocorreu um erro ao conectar com o modelo de linguagem." } : msg));
-      setAnuncio("Ocorreu um erro ao conectar com o assistente.");
+      const texto = "Não deu para falar com o assistente. Confira a sua internet e tente de novo.";
+      setMessages((prev) => prev.map(msg => msg.id === loadingId ? { ...msg, text: texto, aviso: "Sem conexão" } : msg));
+      setAnuncio(`Sem conexão. ${texto}`);
     } finally {
       aguardandoRef.current = false;
       setAguardando(false);
@@ -611,6 +605,12 @@ export default function Chat() {
                   <span className={styles.pontos} aria-hidden="true"><span /><span /><span /></span>
                   Pensando na resposta
                 </span>
+              ) : msg.aviso ? (
+                // Limite de uso ou falha: o anúncio ao leitor de tela já sai pela região aria-live
+                <Aviso tipo="alerta" papel="note" className={styles.avisoLimite}>
+                  <strong>{msg.aviso}</strong>
+                  <p>{msg.text}</p>
+                </Aviso>
               ) : (
                 <ReactMarkdown
                   components={{ p: ({ node, ...props }) => <p style={{ margin: 0, paddingBottom: '0.5rem', color: 'inherit' }} {...props} /> }}
