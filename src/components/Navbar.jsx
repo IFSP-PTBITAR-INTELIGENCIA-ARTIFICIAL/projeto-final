@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { GraduationCap } from "lucide-react";
+import { ListChecks } from "lucide-react";
 import Botao from "@/components/ui/Botao";
 import BotaoTema from "@/components/BotaoTema";
 import { NOME_DO_APP } from "@/lib/marca";
@@ -25,7 +25,7 @@ export default function Navbar() {
       {/* LOGO: o nome some da vista quando falta espaço (ver .marcaTexto), mas segue como nome do link */}
       <Link href="/" className={styles.marca}>
         <span className={styles.logo}>
-          <GraduationCap size={28} aria-hidden="true" color="var(--white)" />
+          <ListChecks size={28} aria-hidden="true" color="var(--white)" />
         </span>
         <span className={styles.marcaTexto}>{NOME_DO_APP}</span>
       </Link>

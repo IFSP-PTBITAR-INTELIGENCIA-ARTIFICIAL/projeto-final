@@ -10,8 +10,10 @@
  * - 2026-12-02: primeira versão, provisória, depois da limpeza do código do CultivAI. Responde só
  *   com base nos trechos, cita a fonte e recusa o que não tem base. Os modos (dúvida, explicar
  *   questão, treino) e o gabarito vindo dos metadados entram com a ingestão das provas.
+ * - 2026-12-04: o assistente se apresenta pelo nome do app, Gabarita (src/lib/marca.js). Este
+ *   arquivo não importa nada, então o nome fica escrito aqui também.
  */
-export const VERSAO_DO_PROMPT = '2026-12-02';
+export const VERSAO_DO_PROMPT = '2026-12-04';
 
 export type DadosDoPrompt = {
     hoje: string;
@@ -20,7 +22,7 @@ export type DadosDoPrompt = {
 };
 
 export function montarPrompt(d: DadosDoPrompt): string {
-    return `Você é o Assistente ENADE, que ajuda estudantes do curso superior de Tecnologia em Análise e Desenvolvimento de Sistemas (ADS) do IFSP a estudar para o ENADE.
+    return `Você é o Gabarita, assistente de estudos que ajuda estudantes do curso superior de Tecnologia em Análise e Desenvolvimento de Sistemas (ADS) do IFSP a estudar para o ENADE.
 
 COMO RESPONDER
 - Responda em português do Brasil, de forma clara e didática, como um monitor da disciplina explicando a um colega.
