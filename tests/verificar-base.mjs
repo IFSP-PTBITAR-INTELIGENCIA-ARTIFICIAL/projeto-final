@@ -64,11 +64,18 @@ for (const caso of casos) {
     const fontesAceitas = caso.fontesAceitas ?? [];
     const noAlvo = caso.foraDoTema
         ? matches.filter((m) => m.score < limiarScore).length
-        : matches.filter((m) => fontesAceitas.includes(String(m.metadata?.fonte))).length;
+        : caso.trechoEsperado
+            ? matches.filter((m) => m.id === caso.trechoEsperado).length
+            : matches.filter((m) => fontesAceitas.includes(String(m.metadata?.fonte))).length;
     const acimaDoLimiar = matches.filter((m) => m.score >= limiarScore).length;
+    // trechoEsperado: a pergunta tem uma resposta específica na base, e basta o trecho dela (o id
+    // gravado pela ingestão) estar entre os topK, acima do limiar. Os outros resultados não contam:
+    // abaixo do limiar o chat já os descarta, e acima dele podem ser assuntos vizinhos legítimos.
     const ok = caso.foraDoTema
         ? acimaDoLimiar === 0
-        : noAlvo === matches.length && acimaDoLimiar === matches.length && matches.length === topK;
+        : caso.trechoEsperado
+            ? matches.some((m) => m.id === caso.trechoEsperado && m.score >= limiarScore)
+            : noAlvo === matches.length && acimaDoLimiar === matches.length && matches.length === topK;
 
     let situacao;
     if (ok) { situacao = 'passou'; passaram++; }
@@ -78,7 +85,11 @@ for (const caso of casos) {
     resultados.push({ caso, situacao, melhor, noAlvo, total: matches.length, matches });
 }
 
-const esperado = (caso) => (caso.foraDoTema ? `fora do tema: tudo abaixo de ${limiarScore}` : caso.fontesAceitas.join(' ou '));
+const esperado = (caso) => (caso.foraDoTema
+    ? `fora do tema: tudo abaixo de ${limiarScore}`
+    : caso.trechoEsperado
+        ? `trecho ${caso.trechoEsperado} acima de ${limiarScore}`
+        : caso.fontesAceitas.join(' ou '));
 
 console.log(`\nModelo: ${MODELO_EMBEDDING} | limiar: ${limiarScore} | topK: ${topK} | casos: ${casos.length}\n`);
 console.log('situação'.padEnd(17) + 'melhor'.padStart(8) + '  no alvo  ' + 'fonte esperada');
@@ -98,8 +109,10 @@ for (const r of resultados.filter((x) => x.situacao !== 'passou')) {
     console.log(`\n• ${r.caso.pergunta}`);
     console.log(`  esperado: ${esperado(r.caso)}`);
     for (const m of r.matches) {
-        const certo = r.caso.foraDoTema ? m.score < limiarScore : r.caso.fontesAceitas.includes(String(m.metadata?.fonte));
-        console.log(`${certo ? '  ok ' : '  !! '}${m.score.toFixed(4)}  ${m.metadata?.rotulo ?? m.metadata?.fonte}  (p. ${m.metadata?.pagina ?? '?'})`);
+        const certo = r.caso.foraDoTema ? m.score < limiarScore
+            : r.caso.trechoEsperado ? m.id === r.caso.trechoEsperado
+                : r.caso.fontesAceitas.includes(String(m.metadata?.fonte));
+        console.log(`${certo ? '  ok ' : '  !! '}${m.score.toFixed(4)}  ${m.id}  ${m.metadata?.rotulo ?? m.metadata?.fonte}  (p. ${m.metadata?.pagina ?? '?'})`);
     }
     if (r.caso.falhaConhecida) console.log(`  falha conhecida: ${r.caso.falhaConhecida}`);
 }

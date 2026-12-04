@@ -26,6 +26,7 @@ Ficam em [`casos-verificacao.json`](casos-verificacao.json). Cada caso tem a per
 
 - **`fontesAceitas`** aceita mais de um arquivo, para quando dois documentos são resposta legítima.
 - **`foraDoTema: true`** marca uma pergunta sem relação com o ENADE (receita, futebol, agricultura): passa se nenhum trecho chegar ao limiar. São esses casos que seguram o limiar: baixá-lo demais faz um deles reprovar.
+- **`trechoEsperado`** exige um trecho certo (o id da ingestão, como `questao-2011-Q23`) entre os resultados, acima do limiar, e substitui `fontesAceitas`: os outros resultados não contam (abaixo do limiar o chat já os descarta; acima, podem ser assuntos vizinhos legítimos, como a portaria ao lado de uma questão). Para perguntas que têm uma resposta específica na base, como uma questão que só a busca por tema encontra.
 - **`falhaConhecida`** marca um caso que reprova por um problema já documentado: aparece no relatório, mas não derruba a suíte.
 
 ## Acessibilidade
