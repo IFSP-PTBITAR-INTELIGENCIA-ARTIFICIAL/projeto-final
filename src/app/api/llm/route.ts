@@ -12,14 +12,19 @@ import { AVISO_COTA_DA_IA, AVISO_FALHA, LIMITE_POR_DIA, avisoDoLimite, conferirL
 
 // O limiar de relevância (LIMIAR_RELEVANCIA) vem de src/lib/embeddings.mjs, junto com o modelo:
 // a escala dos scores muda de um modelo para outro.
-const TRECHOS_NO_CONTEXTO = 3;
+// Até 4 trechos: uma pergunta sobre um assunto costuma trazer uma ou duas questões de provas e a
+// disciplina do PPC que trata dele. Cada questão é um trecho inteiro (até ~3.000 caracteres).
+const TRECHOS_NO_CONTEXTO = 4;
+const TRECHOS_BUSCADOS = 6;
 // Cada etapa da busca na base (embedding da pergunta e consulta ao índice). Normalmente leva
 // menos de 1 s; passado o prazo, a resposta sai sem a base, com o aviso na tela.
 const PRAZO_DA_BUSCA_MS = 8_000;
 const MENSAGENS_DE_HISTORICO = 4;
 const CARACTERES_POR_MENSAGEM_DO_HISTORICO = 500;
 
-type Trecho = { texto: string; fonte: string; pagina?: number };
+// rotulo: de onde o trecho veio, gravado na ingestão ("ENADE 2014, questão 12"; ver
+// scripts/ingerir-base.mjs). Vai para a IA, que o usa para citar a fonte.
+type Trecho = { texto: string; fonte: string; pagina?: number; rotulo?: string };
 
 // Junta palavras hifenizadas na quebra de linha e normaliza espaços
 const limparTrecho = (t: string) => t.replace(/-\n/g, '').replace(/\s+/g, ' ').trim();
@@ -44,7 +49,7 @@ async function buscarTrechos(texto: string, cfg: { pinecone: string; host: strin
             method: 'POST',
             headers: { 'Api-Key': cfg.pinecone, 'Content-Type': 'application/json', 'X-Pinecone-Api-Version': '2025-04' },
             signal: AbortSignal.timeout(PRAZO_DA_BUSCA_MS),
-            body: JSON.stringify({ vector, topK: 5, namespace: NAMESPACE_DA_BASE, includeMetadata: true }),
+            body: JSON.stringify({ vector, topK: TRECHOS_BUSCADOS, namespace: NAMESPACE_DA_BASE, includeMetadata: true }),
         });
         if (!res.ok) throw new Error(`Pinecone ${res.status}: ${await res.text()}`);
         const matches: { score: number; metadata?: Record<string, unknown> }[] = (await res.json()).matches || [];
@@ -57,6 +62,7 @@ async function buscarTrechos(texto: string, cfg: { pinecone: string; host: strin
                 texto: limparTrecho(String(m.metadata!.texto)),
                 fonte: String(m.metadata!.fonte ?? 'documento'),
                 pagina: typeof m.metadata!.pagina === 'number' ? m.metadata!.pagina : undefined,
+                rotulo: typeof m.metadata!.rotulo === 'string' ? m.metadata!.rotulo : undefined,
             }));
         return { trechos, maiorScore: matches.length ? Math.max(...matches.map((m) => m.score)) : null };
     } catch (err) {
@@ -147,7 +153,7 @@ export async function POST(req: Request) {
         const { trechos, maiorScore, falha: falhaDaBusca } = await buscarTrechos(busca, { pinecone: pineconeKey, host: pineconeHost });
 
         const contexto = trechos
-            .map((t) => `[${tituloDoDocumento(t.fonte)}${t.pagina ? `, p. ${t.pagina} do PDF` : ''}] ${t.texto}`)
+            .map((t) => `[${t.rotulo ?? tituloDoDocumento(t.fonte)}${t.pagina ? `, p. ${t.pagina} do PDF` : ''}] ${t.texto}`)
             .join('\n\n');
         const systemPrompt = montarPrompt({ hoje: hoje(), contexto });
 

@@ -1,1 +1,21 @@
-{}
+{
+  "2008_TECNOLOGIA_DESENVOLVIMENTO_SISTEMAS.pdf": {
+    "titulo": "ENADE 2008 — prova de ADS",
+    "url": "https://download.inep.gov.br/download/Enade2008_RNP/TECNOLOGIA_DESENVOLVIMENTO_SISTEMAS.pdf"
+  },
+  "2011_ANALISE_E_DESENVOLVIMENTO_DE_SISTEMAS.pdf": {
+    "titulo": "ENADE 2011 — prova de ADS",
+    "url": "https://download.inep.gov.br/educacao_superior/enade/provas/2011/ANALISE_E_DESENVOLVIMENTO_DE_SISTEMAS.pdf"
+  },
+  "2014_40_tecnologia_analise_desenv_sistemas.pdf": {
+    "titulo": "ENADE 2014 — prova de ADS",
+    "url": "https://download.inep.gov.br/educacao_superior/enade/provas/2014/40_tecnologia_analise_desenv_sistemas.pdf"
+  },
+  "PPC - PLANO PEDAGÓGICO DE CURSO.pdf": {
+    "titulo": "Projeto Pedagógico do Curso de ADS — IFSP Pirituba (2023)"
+  },
+  "Portaria-inep-169-2026-04-14.pdf": {
+    "titulo": "Portaria INEP nº 169/2026 — diretrizes da prova de ADS do ENADE",
+    "url": "https://abmes.org.br/legislacoes/detalhe/5498/portaria-inep-n-169"
+  }
+}
