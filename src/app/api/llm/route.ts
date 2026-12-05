@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { LIMIAR_RELEVANCIA, MODELO_EMBEDDING, NAMESPACE_DA_BASE, gerarEmbeddings } from '@/lib/embeddings.mjs';
+import { MODELO_EMBEDDING } from '@/lib/embeddings.mjs';
 import dbConnect from '@/lib/mongodb';
 import ChatMessage from '@/models/ChatMessage';
 import Conversa from '@/models/Conversa';
@@ -7,80 +7,18 @@ import { conversaDoVisitante, tituloDe } from '@/lib/conversas';
 import { visitanteAtual } from '@/lib/visitante';
 import { gerarResposta, type MensagemGroq } from '@/lib/modelos';
 import { VERSAO_DO_PROMPT, montarPrompt } from '@/lib/prompt';
+import { modoDe, planejar } from '@/lib/modos';
+import { entregaAResposta } from '@/lib/questoes';
 import { comTitulos, tituloDoDocumento } from '@/lib/documentos';
 import { AVISO_COTA_DA_IA, AVISO_FALHA, LIMITE_POR_DIA, avisoDoLimite, conferirLimites, redeDe, type AvisoDeLimite } from '@/lib/limites';
 
-// O limiar de relevância (LIMIAR_RELEVANCIA) vem de src/lib/embeddings.mjs, junto com o modelo:
-// a escala dos scores muda de um modelo para outro.
-// Até 4 trechos: uma pergunta sobre um assunto costuma trazer uma ou duas questões de provas e a
-// disciplina do PPC que trata dele. Cada questão é um trecho inteiro (até ~3.000 caracteres).
-const TRECHOS_NO_CONTEXTO = 4;
-const TRECHOS_BUSCADOS = 6;
-// Cada etapa da busca na base (embedding da pergunta e consulta ao índice). Normalmente leva
-// menos de 1 s; passado o prazo, a resposta sai sem a base, com o aviso na tela.
-const PRAZO_DA_BUSCA_MS = 8_000;
+// O que fazer com a pergunta (busca, trechos, tarefa da IA) depende do modo escolhido no chat:
+// ver src/lib/modos.ts. O limiar de relevância e o acesso ao Pinecone ficam em src/lib/base.ts.
 const MENSAGENS_DE_HISTORICO = 4;
 const CARACTERES_POR_MENSAGEM_DO_HISTORICO = 500;
 
-// rotulo: de onde o trecho veio, gravado na ingestão ("ENADE 2014, questão 12"; ver
-// scripts/ingerir-base.mjs). Vai para a IA, que o usa para citar a fonte.
-type Trecho = { texto: string; fonte: string; pagina?: number; rotulo?: string };
-
-// Junta palavras hifenizadas na quebra de linha e normaliza espaços
-const limparTrecho = (t: string) => t.replace(/-\n/g, '').replace(/\s+/g, ' ').trim();
-
-// "e a alternativa C?" ou "por quê?" sozinhas viram um vetor de busca vago, e a busca traz
-// trechos de outro assunto. Juntar com a pergunta anterior mantém o tema.
-const PARECE_CONTINUACAO = /^(e|mas|mais|outr[ao]s?|isso|esse|essa|nesse|nessa|tamb[eé]m|por que|porque|como assim)(\s|[,?!.]|$)/i;
-
-function textoParaBusca(pergunta: string, perguntaAnterior: string | null): string {
-    const curta = pergunta.trim().split(/\s+/).length <= 4;
-    if (perguntaAnterior && (curta || PARECE_CONTINUACAO.test(pergunta.trim()))) return `${perguntaAnterior}\n${pergunta}`;
-    return pergunta;
-}
-
-// maiorScore fica gravado com a resposta: perguntas com score baixo apontam assuntos que
-// faltam na base (npm run relatorio-chat). null = a busca não aconteceu.
-async function buscarTrechos(texto: string, cfg: { pinecone: string; host: string }): Promise<{ trechos: Trecho[]; maiorScore: number | null; falha?: FalhaDaBusca }> {
-    try {
-        const [vector] = await gerarEmbeddings([texto], { tipo: 'query', apiKey: cfg.pinecone, prazoMs: PRAZO_DA_BUSCA_MS });
-
-        const res = await fetch(`https://${cfg.host}/query`, {
-            method: 'POST',
-            headers: { 'Api-Key': cfg.pinecone, 'Content-Type': 'application/json', 'X-Pinecone-Api-Version': '2025-04' },
-            signal: AbortSignal.timeout(PRAZO_DA_BUSCA_MS),
-            body: JSON.stringify({ vector, topK: TRECHOS_BUSCADOS, namespace: NAMESPACE_DA_BASE, includeMetadata: true }),
-        });
-        if (!res.ok) throw new Error(`Pinecone ${res.status}: ${await res.text()}`);
-        const matches: { score: number; metadata?: Record<string, unknown> }[] = (await res.json()).matches || [];
-        console.log(`🔍 Pinecone: ${matches.map((m) => m.score.toFixed(3)).join(', ') || 'nenhum resultado'} (limiar ${LIMIAR_RELEVANCIA})`);
-
-        const trechos = matches
-            .filter((m) => m.score >= LIMIAR_RELEVANCIA && typeof m.metadata?.texto === 'string')
-            .slice(0, TRECHOS_NO_CONTEXTO)
-            .map((m) => ({
-                texto: limparTrecho(String(m.metadata!.texto)),
-                fonte: String(m.metadata!.fonte ?? 'documento'),
-                pagina: typeof m.metadata!.pagina === 'number' ? m.metadata!.pagina : undefined,
-                rotulo: typeof m.metadata!.rotulo === 'string' ? m.metadata!.rotulo : undefined,
-            }));
-        return { trechos, maiorScore: matches.length ? Math.max(...matches.map((m) => m.score)) : null };
-    } catch (err) {
-        // Sem a base, o prompt manda dizer que não há fontes para responder. O motivo vai para a
-        // tela, para o estudante saber que a busca nas fontes não aconteceu.
-        const mensagem = err instanceof Error ? err.message : String(err);
-        console.warn('⚠️ Busca na base indisponível:', mensagem);
-        return { trechos: [], maiorScore: null, falha: motivoDaFalha(mensagem) };
-    }
-}
-
-// 429 do Pinecone Inference: a cota mensal gratuita acabou, ou muitas buscas no mesmo minuto.
-// Qualquer outro erro: busca fora do ar.
-type FalhaDaBusca = 'cota' | 'limite' | 'erro';
-function motivoDaFalha(mensagem: string): FalhaDaBusca {
-    if (!/\b429\b/.test(mensagem)) return 'erro';
-    return /month|monthly|quota|mensal|RESOURCE_EXHAUSTED/i.test(mensagem) ? 'cota' : 'limite';
-}
+// Quando a IA não consegue dar uma dica sem entregar a resposta
+const DICA_GENERICA = 'Releia o enunciado e sublinhe o que ele pede exatamente (o tipo de coisa que a resposta tem de ser). Depois, compare cada alternativa com esse pedido e descarte as que tratam de outra coisa. Quando decidir, responda com a letra.';
 
 const hoje = () => new Intl.DateTimeFormat('pt-BR', { timeZone: 'America/Sao_Paulo', day: 'numeric', month: 'long', year: 'numeric' }).format(new Date());
 
@@ -103,6 +41,7 @@ export async function POST(req: Request) {
     try {
         const body = await req.json().catch(() => ({}));
         const userPrompt = body.question;
+        const modo = modoDe(body.modo);
 
         if (!userPrompt || typeof userPrompt !== 'string' || userPrompt.length > 1000) {
             return NextResponse.json({ success: false, message: 'Mensagem inválida (1 a 1000 caracteres).' }, { status: 400 });
@@ -141,6 +80,8 @@ export async function POST(req: Request) {
             return respostaDeAviso(avisoDoLimite(limites.motivo), 429, limites.motivo);
         }
         const { feitasHoje } = limites;
+        // A pergunta contou no limite: o contador da tela acompanha, também nas falhas.
+        const restantesHoje = Math.max(0, LIMITE_POR_DIA - feitasHoje);
 
         await Conversa.updateOne({ _id: conversa._id }, {
             $inc: { perguntas: 1 },
@@ -149,33 +90,67 @@ export async function POST(req: Request) {
         const historico = [...recentes].reverse();
         const perguntaAnterior = recentes.find((m) => m.sender === 'user')?.text ?? null;
 
-        const busca = textoParaBusca(userPrompt, perguntaAnterior);
-        const { trechos, maiorScore, falha: falhaDaBusca } = await buscarTrechos(busca, { pinecone: pineconeKey, host: pineconeHost });
+        const plano = await planejar(modo, { pergunta: userPrompt, perguntaAnterior, conversa, cfg: { pinecone: pineconeKey, host: pineconeHost } });
+        const { trechos } = plano;
 
-        const contexto = trechos
-            .map((t) => `[${t.rotulo ?? tituloDoDocumento(t.fonte)}${t.pagina ? `, p. ${t.pagina} do PDF` : ''}] ${t.texto}`)
-            .join('\n\n');
-        const systemPrompt = montarPrompt({ hoje: hoje(), contexto });
+        let answer: string;
+        let geracao: Record<string, unknown>;
+        if (plano.pronta !== undefined) {
+            // Montada pelo servidor (a questão do treino, um aviso): sem a IA
+            answer = plano.pronta;
+            geracao = { modelo: 'nenhum', tokensEntrada: 0, tokensSaida: 0, duracaoMs: Date.now() - inicio };
+        } else {
+            const contexto = trechos
+                .map((t) => `[${t.rotulo ?? tituloDoDocumento(t.fonte)}${t.pagina ? `, p. ${t.pagina} do PDF` : ''}] ${t.texto}`)
+                .join('\n\n');
+            const systemPrompt = montarPrompt({ hoje: hoje(), tarefa: plano.tarefa, contexto, correcao: plano.correcao, temFigura: plano.temFigura });
 
-        const messages: MensagemGroq[] = [
-            { role: 'system', content: systemPrompt },
-            ...historico.map((m) => ({
-                role: (m.sender === 'user' ? 'user' : 'assistant') as MensagemGroq['role'],
-                content: String(m.text).slice(0, CARACTERES_POR_MENSAGEM_DO_HISTORICO),
-            })),
-            { role: 'user', content: userPrompt },
-        ];
+            const messages: MensagemGroq[] = [
+                { role: 'system', content: systemPrompt },
+                ...historico.map((m) => ({
+                    role: (m.sender === 'user' ? 'user' : 'assistant') as MensagemGroq['role'],
+                    content: String(m.text).slice(0, CARACTERES_POR_MENSAGEM_DO_HISTORICO),
+                })),
+                { role: 'user', content: userPrompt },
+            ];
 
-        const gerada = await gerarResposta(messages);
-        if (!gerada.texto) {
-            await marcarComoFalha(perguntaId);
+            let gerada = await gerarResposta(messages);
+            let tokensEntrada = gerada.tokensEntrada ?? 0;
+            let tokensSaida = gerada.tokensSaida ?? 0;
+            // Dica do treino: mesmo instruída, a IA às vezes entrega a resposta ("pense nas regras
+            // semânticas"). O servidor conhece o gabarito e confere: se a dica usar uma palavra que
+            // só a alternativa correta tem, pede outra; se repetir, vai uma dica genérica.
+            const vazou = plano.raizesDaResposta && gerada.texto ? entregaAResposta(gerada.texto, plano.raizesDaResposta) : null;
+            if (vazou) {
+                console.warn(`⚠️ Dica entregava a resposta ("${vazou}"); pedindo outra.`);
+                gerada = await gerarResposta([...messages, {
+                    role: 'system',
+                    content: `Sua dica entregaria a resposta por usar a palavra "${vazou}". Escreva outra dica curta sem essa palavra, sem sinônimos dela e sem apontar alternativas.`,
+                }]);
+                tokensEntrada += gerada.tokensEntrada ?? 0;
+                tokensSaida += gerada.tokensSaida ?? 0;
+                if (gerada.texto && entregaAResposta(gerada.texto, plano.raizesDaResposta!)) gerada = { ...gerada, texto: DICA_GENERICA };
+                plano.treino = { ...plano.treino, dicaRefeita: vazou };
+            }
             // Todos os modelos da fila falharam. Quase sempre é a cota gratuita da Groq.
-            const cota = /rate_limit|429|RESOURCE_EXHAUSTED|UNAVAILABLE|high demand|timeout|aborted/i.test(gerada.erro);
-            // A pergunta contou no limite: o contador da tela acompanha.
-            const restantes = { restantesHoje: Math.max(0, LIMITE_POR_DIA - feitasHoje) };
-            return cota ? respostaDeAviso(AVISO_COTA_DA_IA, 503, 'cotaDaIa', restantes) : respostaDeAviso(AVISO_FALHA, 502, 'falha', restantes);
+            const cota = !gerada.texto && /rate_limit|429|RESOURCE_EXHAUSTED|UNAVAILABLE|high demand|timeout|aborted/i.test(gerada.erro);
+            if (!gerada.texto && !plano.prefixo) {
+                await marcarComoFalha(perguntaId);
+                return cota
+                    ? respostaDeAviso(AVISO_COTA_DA_IA, 503, 'cotaDaIa', { restantesHoje })
+                    : respostaDeAviso(AVISO_FALHA, 502, 'falha', { restantesHoje });
+            }
+            // A correção do treino sai mesmo sem a IA: o resultado foi conferido no servidor
+            const explicacao = gerada.texto || `A explicação não pôde ser gerada agora${cota ? ' (o limite da IA foi atingido)' : ''}. Toque em "Outra questão" para continuar.`;
+            answer = plano.prefixo ? `${plano.prefixo}\n\n${explicacao}` : explicacao;
+            geracao = {
+                versaoPrompt: VERSAO_DO_PROMPT,
+                modelo: gerada.modelo,
+                tokensEntrada,
+                tokensSaida,
+                duracaoMs: Date.now() - inicio,
+            };
         }
-        const answer = gerada.texto;
 
         const porArquivo = new Map<string, number[]>();
         for (const t of trechos) {
@@ -184,32 +159,35 @@ export async function POST(req: Request) {
             porArquivo.set(t.fonte, paginas);
         }
         const fontes = comTitulos([...porArquivo].map(([fonte, paginas]) => ({ fonte, paginas: paginas.sort((a, b) => a - b) })));
+        const { busca } = plano;
 
         const resposta = await ChatMessage.create({
             visitanteId, conversaId: conversa._id, text: answer, sender: 'bot',
             metadata: {
                 fontes,
                 perguntaId,
-                busca: { texto: busca, maiorScore, trechosUsados: trechos.length, modelo: MODELO_EMBEDDING, ...(falhaDaBusca ? { falha: falhaDaBusca } : {}) },
-                geracao: {
-                    versaoPrompt: VERSAO_DO_PROMPT,
-                    modelo: gerada.modelo,
-                    tokensEntrada: gerada.tokensEntrada ?? 0,
-                    tokensSaida: gerada.tokensSaida ?? 0,
-                    duracaoMs: Date.now() - inicio,
+                modo,
+                ...(plano.treino ? { treino: plano.treino } : {}),
+                busca: {
+                    texto: busca.texto, maiorScore: busca.maiorScore, trechosUsados: trechos.length, modelo: MODELO_EMBEDDING,
+                    ...(busca.ids ? { ids: busca.ids } : {}), ...(busca.falha ? { falha: busca.falha } : {}),
                 },
+                geracao,
             },
         });
+
+        // O modo treino muda a questão em aberto; o chat mostra os botões de resposta enquanto houver uma.
+        const treinoPendente = Boolean((await Conversa.findById(conversa._id).select('treino.questaoId').lean<{ treino?: { questaoId?: string | null } }>())?.treino?.questaoId);
 
         return NextResponse.json({
             success: true,
             resposta: answer,
             fontes,
-            semBase: falhaDaBusca,
+            semBase: busca.falha,
             mensagemId: resposta._id,
             conversaId: conversa._id,
-            // feitasHoje já inclui esta pergunta
-            restantesHoje: Math.max(0, LIMITE_POR_DIA - feitasHoje),
+            treinoPendente,
+            restantesHoje,
         });
 
     } catch (err) {

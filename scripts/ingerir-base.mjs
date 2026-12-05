@@ -82,11 +82,11 @@ function trechosDasQuestoes() {
                 ...(tema.disciplinas.length ? [`Disciplinas do curso que tratam do assunto: ${tema.disciplinas.map((c) => nomeDa[c] ?? c).join('; ')}`] : []),
             ].join('\n'));
         }
+        const alternativas = q.alternativas ? Object.entries(q.alternativas).map(([letra, texto]) => `${letra}) ${texto}`) : [];
+        const temFigura = Boolean(q.revisar?.some((r) => /figura/.test(r)));
         partes.push(q.enunciado.trim());
-        if (q.alternativas) {
-            partes.push(Object.entries(q.alternativas).map(([letra, texto]) => `${letra}) ${texto}`).join('\n'));
-        }
-        if (q.revisar?.some((r) => /figura/.test(r))) {
+        if (alternativas.length) partes.push(alternativas.join('\n'));
+        if (temFigura) {
             partes.push('(A questão traz uma figura, um diagrama ou um código que não aparece completo neste texto; veja a prova original.)');
         }
         if (q.anulada) partes.push('Questão anulada pelo INEP: não tem gabarito.');
@@ -104,6 +104,10 @@ function trechosDasQuestoes() {
                 ano: q.ano, numero: q.numero, tipoDaQuestao: q.tipo, componente: q.componente,
                 ...(q.gabarito ? { gabarito: q.gabarito } : {}), anulada: Boolean(q.anulada),
                 ...(tema?.disciplinas.length ? { disciplinas: tema.disciplinas } : {}),
+                // A questão como está na prova, sem o tema e sem o gabarito: o modo treino do chat
+                // a mostra ao estudante antes de ele responder (src/lib/questoes.ts).
+                enunciado: q.enunciado.trim(), temFigura,
+                ...(alternativas.length ? { alternativas } : {}),
             },
         };
     });

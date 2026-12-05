@@ -34,7 +34,9 @@ export async function GET(req) {
             avaliacao: msg.metadata?.avaliacao
         }));
 
-        return NextResponse.json({ success: true, history: formattedHistory, restantesHoje, limiteDiario: LIMITE_POR_DIA, conversaId: conversa?._id ?? null });
+        // Questão do modo treino esperando a resposta: o chat volta ao treino, com os botões das letras
+        const treinoPendente = Boolean(conversa?.treino?.questaoId);
+        return NextResponse.json({ success: true, history: formattedHistory, restantesHoje, limiteDiario: LIMITE_POR_DIA, conversaId: conversa?._id ?? null, treinoPendente });
     } catch (error) {
         console.error("Erro ao buscar histórico:", error);
         return NextResponse.json({ success: false, message: 'Não conseguimos falar com o servidor agora. Tente de novo em alguns instantes.' }, { status: 500 });
