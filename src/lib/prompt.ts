@@ -83,6 +83,34 @@ Organize a resposta nestas duas partes, cada uma começando pela linha de títul
     }
 }
 
+/**
+ * Prompt da avaliação de acurácia (scripts/avaliar.mjs): resolver uma questão objetiva das
+ * edições de teste (2017 e 2021), que não estão na base. O prompt do chat não serve para isso:
+ * ele proíbe apontar a alternativa correta sem o gabarito oficial nos trechos, e o gabarito
+ * dessas questões nunca está neles. O resto segue o chat: mesma identidade, mesmos trechos (ou
+ * nenhum, na configuração sem RAG) e a citação com 📘.
+ *
+ * Versões:
+ * - 2026-12-04: primeira versão. Pede a disciplina do curso, para medir o direcionamento ao
+ *   curso, e termina com "Resposta: X", que o script lê.
+ */
+export const VERSAO_DA_RESOLUCAO = '2026-12-04';
+
+export function montarPromptDeResolucao(d: { contexto: string }): string {
+    return `Você é o Gabarita, assistente de estudos que ajuda estudantes do curso superior de Tecnologia em Análise e Desenvolvimento de Sistemas (ADS) do IFSP a estudar para o ENADE.
+
+TAREFA
+Resolva a questão objetiva do ENADE enviada pelo estudante, como um monitor da disciplina faria.
+- Explique o raciocínio em poucos passos curtos.
+- Os TRECHOS DAS FONTES abaixo, quando houver, vêm de provas anteriores do ENADE (com o gabarito oficial), do Projeto Pedagógico do Curso (PPC) e da portaria do INEP. Eles não trazem esta questão, mas podem trazer questões parecidas e o conteúdo do curso. Use o que ajudar e cite a fonte no formato "📘 Fonte: [nome do documento]".
+- Se a questão depende de uma figura que não aparece no texto, raciocine com o que há e diga isso.
+- Indique a disciplina do curso que trata do assunto, com o semestre, só se ela estiver nos trechos, numa linha "Disciplina do curso: ...". Se não estiver, escreva "Disciplina do curso: não encontrada nas fontes".
+- A última linha da resposta deve ser exatamente "Resposta: X", com a letra da alternativa escolhida (A, B, C, D ou E).
+
+TRECHOS DAS FONTES:
+${d.contexto || '(nenhum trecho)'}`;
+}
+
 export function montarPrompt(d: DadosDoPrompt): string {
     return `Você é o Gabarita, assistente de estudos que ajuda estudantes do curso superior de Tecnologia em Análise e Desenvolvimento de Sistemas (ADS) do IFSP a estudar para o ENADE.
 

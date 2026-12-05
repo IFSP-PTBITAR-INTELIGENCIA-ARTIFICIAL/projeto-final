@@ -4,7 +4,7 @@
 
 Confere se as provas e o PPC foram indexados corretamente no Pinecone: para cada pergunta, se os melhores resultados vêm do documento esperado, com score de similaridade acima do limiar do modelo de embedding. O limiar fica em `src/lib/embeddings.mjs`, junto com o modelo, porque a escala dos scores muda de um modelo para outro. O valor atual, 0,25, foi medido em 04/12/2026 com a base completa: o melhor trecho de perguntas de estudo ficou entre 0,27 e 0,53, e o de perguntas fora do tema, entre 0,12 e 0,23 (detalhes no comentário do limiar).
 
-**O que isto não faz:** avaliar se a resposta final do assistente está correta. Isso é o módulo de avaliação (acurácia, fundamentação, direcionamento ao curso, recusa, latência e tokens), ainda a fazer.
+**O que isto não faz:** avaliar se a resposta final do assistente está correta. Isso é o módulo de avaliação (`npm run avaliar`; ver a seção Avaliação do README), com os casos de recusa e a rubrica de fundamentação em [`avaliacao/`](avaliacao/).
 
 ```bash
 npm run verificar-base
