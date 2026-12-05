@@ -12,6 +12,11 @@ export function tituloDoDocumento(arquivo: string) {
     return CATALOGO[arquivo]?.titulo ?? arquivo;
 }
 
+// Link para o documento original, quando há (as provas, no site do INEP)
+export function urlDoDocumento(arquivo: string) {
+    return CATALOGO[arquivo]?.url;
+}
+
 // Aplicado na leitura, não na gravação: corrigir um título no catálogo vale também para
 // as respostas já salvas.
 export function comTitulos(fontes: unknown) {

@@ -236,6 +236,46 @@
     height: var(--altura-campo);
 }
 
+/* --- Modo do assistente (Tirar dúvida, Explicar questão, Treinar) e respostas do treino --- */
+.barraDoModo {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--espaco-2);
+    margin: var(--espaco-3) 0 var(--espaco-2);
+}
+
+.respostasDoTreino {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--espaco-2);
+}
+
+/* Uma letra por botão, redondo, do tamanho de um toque (44px) */
+.letra {
+    width: 2.75rem;
+    height: 2.75rem;
+    border: 1px solid var(--primary);
+    border-radius: 50%;
+    background: var(--surface);
+    color: var(--primary-dark);
+    font: inherit;
+    font-size: var(--texto-md);
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.letra:hover:not(:disabled) {
+    background: var(--primary-tint);
+}
+
+.letra:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+}
+
 .contadorCaracteres {
     margin: 0 1rem 0.4rem;
     color: var(--text-secondary);
@@ -692,6 +732,7 @@
     .listaConversas,
     .confirmarApagar,
     .sugestoes,
+    .barraDoModo,
     .acoesMensagem,
     .balao form {
         display: none !important;

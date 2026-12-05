@@ -31,8 +31,13 @@ const ChatMessageSchema = new mongoose.Schema({
         apagada: Boolean,
         // Pergunta que esta resposta atende, e o resultado da busca na base (relatorio-chat)
         perguntaId: mongoose.Schema.Types.ObjectId,
+        // Modo escolhido no chat (duvida, questao, treino) e, no treino, a etapa
+        // ({ etapa: 'questao' | 'dica' | 'correcao', questaoId, marcada, acertou })
+        modo: String,
+        treino: mongoose.Schema.Types.Mixed,
         busca: {
             texto: String, // o que foi buscado: a pergunta, ou ela junto com a anterior
+            ids: [String], // trechos lidos pelo id, sem busca (questão citada pelo número)
             maiorScore: Number,
             trechosUsados: Number,
             modelo: String, // modelo de embedding (src/lib/embeddings.mjs)

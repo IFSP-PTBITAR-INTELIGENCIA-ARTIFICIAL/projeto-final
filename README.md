@@ -5,7 +5,7 @@ No ar em **https://gabarita-ifsp.vercel.app**.
 Projeto final da disciplina de Inteligência Artificial (PTBITAR) do IFSP Câmpus Pirituba. É um chat que ajuda estudantes de Análise e Desenvolvimento de Sistemas (ADS) a estudar para o ENADE:
 
 - responde dúvidas sobre questões de provas anteriores e explica o raciocínio;
-- confere a resposta com o **gabarito oficial** (que vem dos dados, e não da opinião do modelo);
+- treina com questões reais e confere a resposta com o **gabarito oficial** (que vem dos dados, e não da opinião do modelo);
 - indica em quais disciplinas do curso, segundo o PPC, o conteúdo é trabalhado.
 
 As respostas se baseiam em documentos indexados (RAG): provas e gabaritos anteriores do ENADE e o Projeto Pedagógico do Curso. O projeto também mede, com métricas, o quanto o assistente acerta, se fundamenta o que diz nas fontes e se sabe recusar o que está fora delas.
@@ -18,10 +18,11 @@ O código agrícola do CultivAI já saiu: cadastro de cultivos, Painel, ZARC, cl
 
 A base está indexada (ver [A base do chat](#a-base-do-chat)): as 120 questões de 2008, 2011 e 2014, cada uma com o gabarito oficial ou o padrão de resposta, as 40 disciplinas do PPC, o texto do PPC e a portaria do INEP de 2026 com as diretrizes da prova de ADS. O limiar de relevância foi medido de novo com essa base.
 
+O chat tem três modos (ver [Os modos do chat](#os-modos-do-chat)): tirar dúvida, explicar uma questão e treinar com questões reais.
+
 Ainda falta:
 
-1. **Modos do assistente:** tirar dúvidas, explicar uma questão e treino. Hoje o modelo às vezes explica um conceito com o conhecimento próprio quando a base não o cobre, o que as instruções proíbem.
-2. **Módulo de avaliação:** cada configuração (modelo × sem RAG × RAG só com provas × RAG com provas e PPC), com as edições de teste (2017 e 2021) fora do índice.
+1. **Módulo de avaliação:** cada configuração (modelo × sem RAG × RAG só com provas × RAG com provas e PPC), com as edições de teste (2017 e 2021) fora do índice.
 
 ## Stack
 
@@ -51,8 +52,11 @@ src/
   components/ui/            → design system (ver docs/design-system.md)
   lib/
     embeddings.mjs            modelo, namespace e limiar da busca
+    base.ts                   acesso ao Pinecone: busca por assunto, leitura pelo id e sorteio
+    modos.ts                  os modos do chat (dúvida, explicar questão, treino)
+    questoes.ts               questões: achar pelo número, mostrar no treino, ler a resposta
     modelos.ts                fila de modelos de linguagem
-    prompt.ts                 instruções da IA, com versão (VERSAO_DO_PROMPT)
+    prompt.ts                 instruções da IA por modo, com versão (VERSAO_DO_PROMPT)
     documentos.json           catálogo das fontes: arquivo → título e link
     visitante.ts              cookie anônimo que liga o navegador às conversas
     limites.ts                limites por visitante e por rede, e as mensagens de limite
@@ -75,9 +79,17 @@ docs-enade/                 → PDFs das provas, gabaritos, padrões de resposta
 
 1. Identifica o visitante pelo cookie (e cria o cookie na primeira pergunta).
 2. Lê do MongoDB as últimas mensagens da conversa aberta, grava a pergunta e confere os limites de uso (ver abaixo).
-3. Gera o embedding da pergunta e busca 6 trechos no Pinecone; ficam até 4 com score acima do limiar. Cada trecho vai para a IA com o rótulo de onde veio ("ENADE 2014, questão 12"), que ela usa para citar a fonte. Perguntas curtas de continuação ("e a alternativa C?") são juntadas com a anterior antes da busca.
-4. Monta o prompt (`src/lib/prompt.ts`): responder só com base nos trechos, citar a fonte com 📘 e dizer que não há base quando não houver.
-5. Envia à fila de modelos e grava a resposta com as fontes, o maior score da busca, o modelo, os tokens e o tempo de resposta.
+3. Busca os trechos conforme o modo escolhido (ver abaixo). Cada trecho vai para a IA com o rótulo de onde veio ("ENADE 2014, questão 12"), que ela usa para citar a fonte.
+4. Monta o prompt (`src/lib/prompt.ts`), com as instruções do modo: citar a fonte com 📘; fatos do ENADE e do curso só das fontes; o gabarito só o oficial.
+5. Envia à fila de modelos e grava a resposta com o modo, as fontes, o maior score da busca, o modelo, os tokens e o tempo de resposta. Algumas respostas do treino (a questão sorteada, avisos) são montadas pelo servidor, sem a IA.
+
+### Os modos do chat
+
+Escolhidos nos botões acima do campo de mensagem (`src/lib/modos.ts`):
+
+- **Tirar dúvida:** gera o embedding da pergunta e busca 6 trechos em toda a base; ficam até 4 com score acima do limiar. Perguntas curtas de continuação ("e a alternativa C?") são juntadas com a anterior antes da busca. A resposta tem duas partes: "💡 Explicação geral", com conhecimento geral do modelo quando a pergunta é um conceito de computação que as fontes não explicam, e "📘 Nas provas e no curso", com as questões e as disciplinas ligadas ao assunto. A explicação geral fica marcada como "não vem das fontes" e nunca leva 📘. Fatos do ENADE e do curso só vêm das fontes.
+- **Explicar questão:** "questão 23 de 2011" abre a questão pelo id, sem busca; sem o número, busca pelo assunto só entre as questões. A IA recebe a questão, com o gabarito ou o padrão de resposta, e a disciplina do PPC ligada a ela, e explica o gabarito e as outras alternativas. Quando a questão depende de uma figura que não está no texto, o prompt avisa a IA para não reconstruí-la (sem o aviso, ela inventava regras para a conta fechar com o gabarito). Mensagens seguintes sem número continuam na mesma questão.
+- **Treinar:** o estudante diz um assunto, ou toca em "Sortear questão". O servidor busca as questões objetivas do assunto (as anuladas ficam de fora), sorteia entre as 3 mais ligadas a ele e a mostra como na prova, sem o tema e sem o gabarito, que fica guardado na conversa, no servidor. A resposta (botões A a E ou "letra C") é conferida pelo servidor, e só então a IA recebe o gabarito e explica. Antes disso, a IA pode dar uma dica, sem receber o gabarito; como às vezes ela entrega a resposta mesmo assim, o servidor confere a dica e, se ela usar uma palavra que só a alternativa correta tem, pede outra. "Outra questão" pula para a próxima e mostra a resposta da pulada. As questões já feitas na conversa não se repetem.
 
 ## Acesso e limites
 
@@ -156,7 +168,7 @@ Cada extrator termina com um relatório do que achou e do que precisa de revisã
 
 **`disciplinas.json`**: as 40 disciplinas obrigatórias do PPC, com código, semestre, aulas, uso de laboratório, conhecimentos essenciais, ementa, objetivos, conteúdo programático e bibliografias. Nome, código, semestre e aulas vêm da estrutura curricular, copiada no script; o resto vem do OCR e pode ter erros de leitura.
 
-**`temas.json`**: para cada uma das 120 questões do índice, um modelo da Groq (`openai/gpt-oss-120b`) escreve o tema em uma frase, palavras-chave com siglas e sinônimos e até 3 disciplinas do PPC que tratam do assunto. O modelo não recebe o gabarito e as instruções pedem para não resolver a questão, mas quando a questão pergunta "que conceito é esse?" o conceito é o próprio assunto e aparece no tema (herança na 12 de 2008, plano de contingência na 12 de 2014): não mostre o tema ao estudante antes da resposta, como o gabarito. Serve para a busca achar a questão pelo assunto mesmo quando o texto dela é quase todo figura ou código: a de terceira forma normal de 2011 é, no texto extraído, uma lista de entidades e colunas, sem a palavra "normalização".
+**`temas.json`**: para cada uma das 120 questões do índice, um modelo da Groq (`openai/gpt-oss-120b`) escreve o tema em uma frase, palavras-chave com siglas e sinônimos e até 3 disciplinas do PPC que tratam do assunto. O modelo não recebe o gabarito e as instruções pedem para não resolver a questão, mas quando a questão pergunta "que conceito é esse?" o conceito é o próprio assunto e aparece no tema (herança na 12 de 2008, plano de contingência na 12 de 2014): não mostre o tema ao estudante antes da resposta, como o gabarito. Serve para a busca achar a questão pelo assunto mesmo quando o texto dela é quase todo figura ou código: a de terceira forma normal de 2011 é, no texto extraído, uma lista de entidades e colunas, sem a palavra "normalização". As disciplinas ligadas também aparecem nas respostas, então vale conferir: uma entrada corrigida à mão leva o campo `revisadoAMao` com o motivo, e rodar o script de novo não a sobrescreve (ele só refaz questões com o texto mudado). A 23 de 2011 já foi corrigida: o modelo a tinha ligado também a Estruturas de Dados, que não trata de normalização.
 
 ### A base do chat
 

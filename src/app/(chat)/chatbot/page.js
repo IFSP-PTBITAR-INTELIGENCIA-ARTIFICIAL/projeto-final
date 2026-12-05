@@ -5,7 +5,8 @@ import ContadorPerguntas from "@/components/ContadorPerguntas";
 import Botao from "@/components/ui/Botao";
 import Aviso from "@/components/ui/Aviso";
 import ConfirmarNaTela from "@/components/ui/ConfirmarNaTela";
-import { Copy, Check, Trash2, MessageSquarePlus, Printer, Mic, SendHorizontal, LoaderCircle, ThumbsUp, ThumbsDown, History, Volume2, Square, Ellipsis, BookOpen } from "lucide-react";
+import Opcoes from "@/components/ui/Opcoes";
+import { Copy, Check, Trash2, MessageSquarePlus, Printer, Mic, SendHorizontal, LoaderCircle, ThumbsUp, ThumbsDown, History, Volume2, Square, Ellipsis, BookOpen, Shuffle, SkipForward } from "lucide-react";
 import styles from "../paginas.module.css";
 import { NOME_DO_APP } from "@/lib/marca";
 
@@ -79,14 +80,30 @@ async function copiarTexto(texto) {
 const respostaGravada = (msg) => msg.sender === "bot" && /^[a-f0-9]{24}$/.test(String(msg.id));
 
 
-// Atalhos para a primeira pergunta
-const SUGESTOES = [
-  "Como o ENADE de Análise e Desenvolvimento de Sistemas é organizado?",
-  "Qual a diferença entre chave primária e chave estrangeira?",
-  "Quais conteúdos de engenharia de software caem no ENADE?",
+// Modos do assistente (src/lib/modos.ts): o escolhido vai junto com cada mensagem. Cada um tem o
+// texto de exemplo do campo e os atalhos para a primeira mensagem.
+const MODOS = [
+  {
+    valor: "duvida", rotulo: "Tirar dúvida", exemplo: "Digite sua dúvida...",
+    sugestoes: [
+      "Como o ENADE de Análise e Desenvolvimento de Sistemas é organizado?",
+      "Qual a diferença entre chave primária e chave estrangeira?",
+      "Quais conteúdos de engenharia de software caem no ENADE?",
+    ],
+  },
+  {
+    valor: "questao", rotulo: "Explicar questão", exemplo: "Qual questão? Ex.: questão 23 de 2011",
+    sugestoes: ["Questão 23 de 2011", "Questão 12 do ENADE 2014", "A questão de tautologia de 2011"],
+  },
+  {
+    valor: "treino", rotulo: "Treinar", exemplo: "Sobre qual assunto? Ex.: banco de dados",
+    sugestoes: ["Banco de dados", "Engenharia de software", "Qualquer assunto"],
+  },
 ];
+const modoPeloValor = (valor) => MODOS.find((m) => m.valor === valor) ?? MODOS[0];
+const LETRAS = ["A", "B", "C", "D", "E"];
 
-const SAUDACAO = `Olá! Sou o ${NOME_DO_APP}. Posso ajudar você a estudar para o ENADE com as provas anteriores e o PPC do curso. Qual é a sua dúvida?`;
+const SAUDACAO = `Olá! Sou o ${NOME_DO_APP}. Posso ajudar você a estudar para o ENADE com as provas anteriores e o PPC do curso. Escolha abaixo como quer estudar: **tirar uma dúvida**, **explicar uma questão** das provas ou **treinar** com questões reais.`;
 const conversaNova = () => [{ id: crypto.randomUUID(), text: SAUDACAO, sender: "bot" }];
 
 // "hoje", "ontem" ou a data, para a lista de conversas.
@@ -160,6 +177,9 @@ export default function Chat() {
   const [conversas, setConversas] = useState(null);
   const [listaAberta, setListaAberta] = useState(false);
   const [ouvindo, setOuvindo] = useState(false);
+  const [modo, setModo] = useState("duvida");
+  // Questão do treino esperando a resposta (o gabarito fica no servidor): mostra as letras
+  const [treinoPendente, setTreinoPendente] = useState(false);
   // Uma pergunta por vez: enquanto a resposta não chega, o envio fica bloqueado. Sem isso, duas
   // perguntas seguidas gastavam o limite do dia e as respostas chegavam fora de ordem. A ref
   // segura dois toques rápidos, antes de o estado chegar à tela.
@@ -241,6 +261,7 @@ export default function Chat() {
           if (typeof dataH.restantesHoje === "number") setRestantes(dataH.restantesHoje);
           if (typeof dataH.limiteDiario === "number") setLimiteDiario(dataH.limiteDiario);
           setConversaId(dataH.conversaId ?? null);
+          if (dataH.treinoPendente) { setTreinoPendente(true); setModo("treino"); }
           if (dataH.history && dataH.history.length > 0) {
             setMessages(dataH.history);
           } else {
@@ -337,6 +358,8 @@ export default function Chat() {
       if (!r.ok) throw new Error(d.message);
       setConversaId(d.conversaId ?? null);
       setMessages(d.history?.length ? d.history : conversaNova());
+      setTreinoPendente(Boolean(d.treinoPendente));
+      if (d.treinoPendente) setModo("treino");
     } catch (err) {
       console.error("Erro ao abrir conversa", err);
     }
@@ -350,7 +373,7 @@ export default function Chat() {
       if (!r.ok) throw new Error(d.message);
       setListaAberta(false);
       pararFala();
-      if (d.conversaId !== conversaId) setMessages(conversaNova());
+      if (d.conversaId !== conversaId) { setMessages(conversaNova()); setTreinoPendente(false); }
       setConversaId(d.conversaId);
     } catch (err) {
       console.error("Erro ao abrir nova conversa", err);
@@ -379,6 +402,7 @@ export default function Chat() {
     pararFala();
     setConversaId(d.conversaId ?? null);
     setMessages(conversaNova());
+    setTreinoPendente(false);
     setAnuncio("Conversa apagada.");
     fecharConfirmacao();
   };
@@ -393,8 +417,8 @@ export default function Chat() {
       const response = await fetch("/api/llm", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        // O histórico e o perfil vêm do banco, no servidor: só a pergunta e a conversa vão daqui.
-        body: JSON.stringify({ question: questionText, conversaId })
+        // O histórico vem do banco, no servidor: só a pergunta, a conversa e o modo vão daqui.
+        body: JSON.stringify({ question: questionText, conversaId, modo })
       });
 
       const data = await response.json();
@@ -412,6 +436,7 @@ export default function Chat() {
         if (Array.isArray(data.fontes)) fontes = data.fontes;
         if (data.semBase) semBase = data.semBase;
         if (data.conversaId) setConversaId(data.conversaId);
+        if (typeof data.treinoPendente === "boolean") setTreinoPendente(data.treinoPendente);
       } else if (data.message) {
         respostaTexto = data.message; // o motivo real (limite de perguntas, cota da IA...)
         aviso = data.titulo || "Não foi possível responder";
@@ -660,12 +685,35 @@ export default function Chat() {
         ))}
         {conversaVazia && (
           <div className={styles.sugestoes}>
-            {SUGESTOES.map((s) => (
+            {modoPeloValor(modo).sugestoes.map((s) => (
               <button key={s} type="button" onClick={() => handleSendMessage(s)} disabled={aguardando}>{s}</button>
             ))}
           </div>
         )}
         <div ref={messagesEndRef} />
+      </div>
+
+      {/* Modo do assistente e, no treino, as respostas com um toque */}
+      <div className={styles.barraDoModo}>
+        <span id="rotulo-modo" className={styles.somenteLeitor}>Modo do assistente</span>
+        <Opcoes rotuloId="rotulo-modo" opcoes={MODOS.map((m) => m.rotulo)} marcadas={[modoPeloValor(modo).rotulo]}
+          alternar={(rotulo) => setModo(MODOS.find((m) => m.rotulo === rotulo)?.valor ?? "duvida")} />
+        {modo === "treino" && (treinoPendente ? (
+          <div className={styles.respostasDoTreino} role="group" aria-label="Responder a questão">
+            {LETRAS.map((l) => (
+              <button key={l} type="button" className={styles.letra} onClick={() => handleSendMessage(`Letra ${l}`)}
+                disabled={aguardando} aria-label={`Responder letra ${l}`}>{l}</button>
+            ))}
+            <Botao variante="neutro" tamanho="p" pilula icone={SkipForward} onClick={() => handleSendMessage("Outra questão")} disabled={aguardando}
+              title="Pular esta questão (a resposta dela aparece antes da próxima)">Outra questão</Botao>
+          </div>
+        ) : (
+          <div className={styles.respostasDoTreino}>
+            <Botao variante="secundario" tamanho="p" pilula icone={Shuffle} onClick={() => handleSendMessage("Qualquer assunto")} disabled={aguardando}>
+              Sortear questão
+            </Botao>
+          </div>
+        ))}
       </div>
 
       {/* Perto do limite do servidor, o contador aparece; antes o erro só vinha depois do envio */}
@@ -690,8 +738,8 @@ export default function Chat() {
             handleSendMessage();
           }}
           enterKeyHint="send"
-          placeholder={ouvindo ? "Pode falar..." : "Digite sua dúvida..."}
-          aria-label="Sua pergunta para o assistente"
+          placeholder={ouvindo ? "Pode falar..." : modo === "treino" && treinoPendente ? "Responda com a letra ou peça uma dica..." : modoPeloValor(modo).exemplo}
+          aria-label={`Sua mensagem para o assistente (modo ${modoPeloValor(modo).rotulo})`}
           aria-describedby={inputValue.length >= AVISO_LIMITE ? "contador-caracteres" : undefined}
           maxLength={LIMITE_PERGUNTA}
           className={styles.campoTexto}
