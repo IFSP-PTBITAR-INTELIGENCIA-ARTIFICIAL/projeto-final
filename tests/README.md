@@ -29,6 +29,14 @@ Ficam em [`casos-verificacao.json`](casos-verificacao.json). Cada caso tem a per
 - **`trechoEsperado`** exige um trecho certo (o id da ingestão, como `questao-2011-Q23`) entre os resultados, acima do limiar, e substitui `fontesAceitas`: os outros resultados não contam (abaixo do limiar o chat já os descarta; acima, podem ser assuntos vizinhos legítimos, como a portaria ao lado de uma questão). Para perguntas que têm uma resposta específica na base, como uma questão que só a busca por tema encontra.
 - **`falhaConhecida`** marca um caso que reprova por um problema já documentado: aparece no relatório, mas não derruba a suíte.
 
+## Consistência da busca
+
+`tests/consistencia.mjs` confere se a mesma dúvida, escrita de três jeitos (formal, informal e só palavras-chave), traz os mesmos trechos, com a busca do modo "tirar dúvida". Os casos ficam em [`avaliacao/casos-consistencia.json`](avaliacao/casos-consistencia.json), e o resultado, em `docs/resultados/consistencia.md`. É uma medida, não uma suíte: não reprova. Usa só o Pinecone.
+
+```bash
+npm run consistencia
+```
+
 ## Acessibilidade
 
 `tests/acessibilidade.mjs` abre todas as telas, no celular e no computador, nos temas claro e escuro, e passa o axe-core com as regras WCAG 2.2 A e AA. Reprova com problema grave ou crítico. Roda no CI. À mão, com o servidor no ar (não grava nada no banco, mas o chat consulta o histórico ao abrir):
