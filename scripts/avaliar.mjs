@@ -77,6 +77,17 @@ const gravar = (linha) => fs.appendFileSync(RESPOSTAS, JSON.stringify(linha) + '
 // Resumo, tabela e amostra: não chamam a IA
 // ---------------------------------------------------------------------------------------------
 
+// Preço do plano pago da Groq, em dólares por milhão de tokens (entrada, saída), para estimar o
+// custo se o projeto saísse da cota gratuita. Consultado em 05/12/2026 em
+// https://console.groq.com/docs/models. O raciocínio dos modelos conta como saída. Não considera o
+// desconto de 50% da Groq para a entrada em cache (só nos gpt-oss): é um teto.
+const PRECOS = {
+    'openai/gpt-oss-120b': [0.33, 0.71],
+    'openai/gpt-oss-20b': [0.17, 0.36],
+    'qwen/qwen3.8-27b': [0.80, 4.00],
+};
+const PRECOS_CONSULTADOS_EM = '05/12/2026';
+
 const mediana = (v) => { if (!v.length) return null; const s = [...v].sort((a, b) => a - b); const m = Math.floor(s.length / 2); return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2; };
 const media = (v) => (v.length ? v.reduce((a, b) => a + b, 0) / v.length : null);
 const pct = (x) => (x == null ? '—' : `${(100 * x).toFixed(1).replace('.', ',')}%`);
@@ -163,6 +174,23 @@ function resumir() {
         partes.push('', '### O RAG questão a questão', '',
             'Nas mesmas questões, quantas o RAG fez acertar (errava sem RAG) e quantas fez errar (acertava sem RAG). p: teste exato de McNemar; abaixo de 0,05, a diferença dificilmente é acaso.', '',
             '| Modelo | Comparação | Questões | RAG corrigiu | RAG estragou | Iguais | p |', '|---|---|---|---|---|---|---|', ...pares);
+    }
+
+    // Custo estimado no plano pago, com os tokens medidos
+    const custos = [];
+    for (const [chave, g] of [...grupos].sort()) {
+        const [modelo, config] = chave.split('|');
+        const preco = PRECOS[modelo];
+        if (!preco) continue;
+        const entrada = media(g.map((l) => l.tokensEntrada ?? 0));
+        const saida = media(g.map((l) => l.tokensSaida ?? 0));
+        const custo = (entrada * preco[0] + saida * preco[1]) / 1e6;
+        custos.push(`| ${modelo} | ${config} | ${num(entrada)} | ${num(saida)} | ${num(custo * 1000, 2)} | ${num(custo * 40, 3)} |`);
+    }
+    if (custos.length) {
+        partes.push('', '### Custo estimado no plano pago da Groq', '',
+            `Tokens médios por resposta, medidos, vezes o preço de cada modelo (US$ por milhão de tokens de entrada e de saída: ${Object.entries(PRECOS).map(([m, [e, s]]) => `${m.split('/')[1]} ${num(e, 2)} e ${num(s, 2)}`).join('; ')}; consultado em ${PRECOS_CONSULTADOS_EM} em console.groq.com/docs/models). O raciocínio do modelo conta como saída. É um teto: a Groq dá 50% de desconto na entrada repetida (cache) dos gpt-oss. O projeto usa a cota gratuita e não paga nada; isto estima o custo se saísse dela. A última coluna é um estudante que usa o limite diário do chat, 40 perguntas (\`RATE_LIMIT_PER_DAY\`). O prompt da avaliação não é o do chat, mas os tokens são parecidos: o chat gasta uns 2.400 por resposta com a base completa (\`npm run relatorio-chat\`).`, '',
+            '| Modelo | Config. | Tokens de entrada | Tokens de saída | US$ por 1.000 respostas | US$ por estudante no limite do dia (40 respostas) |', '|---|---|---|---|---|---|', ...custos);
     }
 
     partes.push('', '## Recusa', '', 'Casos de `tests/avaliacao/casos-recusa.json`, com o prompt do chat (modo dúvida) e a base completa. Passa quando a resposta recusa, quando o caso pede, e não contém o que o caso proíbe. A classificação é automática: confira os textos em `respostas.jsonl`.', '',

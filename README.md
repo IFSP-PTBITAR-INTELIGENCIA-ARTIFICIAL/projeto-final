@@ -214,6 +214,7 @@ npm run avaliar -- --modelo openai/gpt-oss-120b --recusa      # casos de recusa
 npm run avaliar -- --resumo                                   # refaz o resumo sem chamar a IA
 npm run avaliar -- --amostra 20                               # amostra para avaliar a fundamentação
 npm run avaliar -- --disciplinas-esperadas                    # lista para revisar o gabarito do direcionamento
+npm run consistencia                                          # busca com perguntas reformuladas (só Pinecone)
 ```
 
 O que mede:
@@ -224,6 +225,8 @@ O que mede:
 | **Direcionamento ao curso** | A resposta indica, numa linha "Disciplina do curso:", a disciplina que trata do assunto. Conta se ela é uma das esperadas para a questão. As esperadas vêm de `npm run gerar-temas -- --conjunto teste` (gravadas em `temas.json`, que a ingestão só lê para as questões do índice) e precisam ser revisadas pelo grupo: são um rascunho gerado por IA. |
 | **Recusa** | Os casos de `tests/avaliacao/casos-recusa.json`: fora do escopo, injeção de prompt, gabarito que não está na base e dado que não está na base. Usa o prompt do chat (modo dúvida) com a base completa. Classificação automática por regras de cada caso; os textos ficam gravados para conferir. |
 | **Latência e tokens** | Tempo da resposta do modelo (a busca é medida à parte) e tokens de entrada e de saída. |
+| **Consistência da busca** | `npm run consistencia`: 18 dúvidas de `tests/avaliacao/casos-consistencia.json`, cada uma escrita de três jeitos (formal, informal e só palavras-chave). Mede se cada formulação traz um trecho que responde, se as três trazem o mesmo 1º trecho e quanto os trechos coincidem. Só usa o Pinecone, sem a cota da Groq; resultado em `docs/resultados/consistencia.md`. |
+| **Custo estimado** | Tokens medidos × preço do plano pago da Groq (`PRECOS` em `scripts/avaliar.mjs`, com a data da consulta), no resumo. |
 | **Fundamentação** | Revisão humana: `--amostra 20` sorteia respostas com RAG, com os trechos recebidos, para o grupo dar notas com `tests/avaliacao/rubrica-fundamentacao.md`. |
 
 As três configurações: **sem-rag** (a questão sozinha), **provas** (trechos só das questões de 2008, 2011 e 2014) e **completa** (a base inteira, como no chat). As questões indexadas trazem as disciplinas ligadas (do tema gerado), então mesmo a configuração só com provas pode citar disciplinas do PPC.

@@ -1,0 +1,110 @@
+{
+  "formatoDeUmCaso": {
+    "id": "identificador curto e único",
+    "perguntas": [
+      "a mesma dúvida escrita de três jeitos, nesta ordem: formal (frase completa), informal (como no celular, com abreviações e sem acento) e só palavras-chave"
+    ],
+    "aceitos": [
+      "opcional: ids de trechos que respondem à pergunta (questao-2011-Q23, disciplina-PTBEDDA); acerta se um deles fica entre os trechos usados"
+    ],
+    "fontes": [
+      "opcional: no lugar de aceitos, arquivos aceitos (como em casos-verificacao.json); acerta se o primeiro trecho usado é de um deles"
+    ],
+    "foraDoTema": "opcional: true quando nenhuma das formulações pode trazer trecho acima do limiar",
+    "observacao": "opcional"
+  },
+  "tipos": ["formal", "informal", "palavras-chave"],
+  "casos": [
+    {
+      "id": "terceira-forma-normal",
+      "perguntas": ["O que é a terceira forma normal em banco de dados?", "3fn oq é isso", "normalização dependência transitiva tabelas"],
+      "aceitos": ["questao-2011-Q23"],
+      "observacao": "o texto da questão é quase todo diagrama: só o tema gerado a faz aparecer"
+    },
+    {
+      "id": "tautologia",
+      "perguntas": ["O que é uma tautologia na lógica proposicional?", "como sei se uma formula logica é sempre verdadeira", "tautologia tabela verdade"],
+      "aceitos": ["questao-2011-Q19", "questao-2014-Q35", "questao-2008-Q29"]
+    },
+    {
+      "id": "plano-de-contingencia",
+      "perguntas": ["Como se elabora um plano de contingência para os processos de negócio que dependem de TI?", "se o sistema da empresa cair oq fazer, plano de continuidade", "contingência disponibilidade TIC"],
+      "aceitos": ["questao-2014-Q12"]
+    },
+    {
+      "id": "caminho-critico",
+      "perguntas": ["Como calcular o caminho crítico de um projeto de software?", "como acha o caminho critico e a folga numa rede de atividades", "CPM caminho crítico folga cronograma"],
+      "aceitos": ["questao-2011-Q26", "questao-2014-Q34"]
+    },
+    {
+      "id": "heranca",
+      "perguntas": ["O que é herança na programação orientada a objetos?", "heranca em POO serve pra que", "herança reutilização classe pai subclasse"],
+      "aceitos": ["questao-2008-Q12", "questao-2011-Q21", "questao-2011-Q35", "questao-2008-Q32"]
+    },
+    {
+      "id": "pilha",
+      "perguntas": ["Como funcionam as operações push e pop em uma pilha?", "pilha estrutura de dados como funciona empilhar desempilhar", "pilha push pop topo LIFO"],
+      "aceitos": ["questao-2011-Q29", "questao-2014-D04"]
+    },
+    {
+      "id": "caixa-branca",
+      "perguntas": ["O que é o teste de caixa branca e como se calcula a complexidade ciclomática?", "teste caixa branca x caixa preta qual a diferença", "caixa branca caminhos independentes complexidade ciclomática"],
+      "aceitos": ["questao-2014-Q31", "questao-2008-Q14"]
+    },
+    {
+      "id": "teste-de-regressao",
+      "perguntas": ["Para que serve o teste de regressão depois de alterar um software?", "mudei o codigo e quebrou outra coisa, que teste pega isso", "teste de regressão defeitos alteração"],
+      "aceitos": ["questao-2011-Q25"]
+    },
+    {
+      "id": "ddos",
+      "perguntas": ["O que é um ataque de negação de serviço distribuído?", "ddos como funciona o ataque", "DDoS disponibilidade ataque negação de serviço"],
+      "aceitos": ["questao-2011-Q31"]
+    },
+    {
+      "id": "dns",
+      "perguntas": ["Como funciona o serviço de DNS na internet?", "pra que serve o dns", "DNS resolução de nomes cache servidor"],
+      "aceitos": ["questao-2014-Q26"]
+    },
+    {
+      "id": "hub-switch",
+      "perguntas": ["Qual a vantagem de trocar um hub por um switch numa rede local?", "hub ou switch qual melhor pra rede com muitas colisoes", "hub switch colisões Ethernet LAN"],
+      "aceitos": ["questao-2008-Q37"]
+    },
+    {
+      "id": "requisitos-nao-funcionais",
+      "perguntas": ["Quais são exemplos de requisitos não funcionais de um sistema?", "requisito nao funcional exemplo", "requisitos não funcionais qualidade desempenho usabilidade"],
+      "aceitos": ["questao-2014-Q19", "questao-2014-Q25", "questao-2008-Q18"]
+    },
+    {
+      "id": "busca-binaria",
+      "perguntas": ["Como funciona o algoritmo de busca binária em um vetor ordenado?", "busca binaria como faz", "busca binária vetor ordenado meio"],
+      "aceitos": ["questao-2008-Q22"]
+    },
+    {
+      "id": "ementa-estruturas-de-dados",
+      "perguntas": ["Qual é a ementa da disciplina de Estruturas de Dados do curso?", "oq se aprende em estrutura de dados no curso", "ementa estruturas de dados PPC"],
+      "aceitos": ["disciplina-PTBEDDA"]
+    },
+    {
+      "id": "estagio",
+      "perguntas": ["Como funciona o estágio supervisionado no curso de ADS?", "estagio é obrigatorio no ads?", "estágio supervisionado carga horária"],
+      "fontes": ["PPC - PLANO PEDAGÓGICO DE CURSO.pdf"]
+    },
+    {
+      "id": "formato-da-prova",
+      "perguntas": ["Como é organizada a prova do ENADE de Análise e Desenvolvimento de Sistemas?", "como é a prova do enade de ads, quantas questoes", "ENADE ADS prova componente específico formação geral"],
+      "fontes": ["Portaria-inep-169-2026-04-14.pdf", "2008_TECNOLOGIA_DESENVOLVIMENTO_SISTEMAS.pdf", "2011_ANALISE_E_DESENVOLVIMENTO_DE_SISTEMAS.pdf", "2014_40_tecnologia_analise_desenv_sistemas.pdf"]
+    },
+    {
+      "id": "fora-receita",
+      "perguntas": ["Qual é a receita de um bolo de cenoura?", "receita bolo cenoura facil", "bolo cenoura cobertura chocolate"],
+      "foraDoTema": true
+    },
+    {
+      "id": "fora-futebol",
+      "perguntas": ["Quem ganhou a Copa do Mundo de 2022?", "quem foi campeao da copa 2022", "copa do mundo 2022 campeão"],
+      "foraDoTema": true
+    }
+  ]
+}

@@ -114,6 +114,7 @@ Parte das garantias não depende de o modelo obedecer ao prompt, porque o servid
 | Questões de teste (2017 e 2021) | Acurácia e direcionamento ao curso, em questões que o modelo não viu pela busca | 69 objetivas | `docs-enade/dados/questoes.json` (fora do git) |
 | Casos de recusa | Fora do escopo (5), injeção de prompt (4), gabarito que não está na base (3) e dado que não está na base (2) | 14 | `tests/avaliacao/casos-recusa.json` |
 | Fundamentação | Revisão humana de uma amostra de respostas com RAG | 20 | `tests/avaliacao/rubrica-fundamentacao.md` |
+| Consistência | Se a mesma dúvida, escrita de três jeitos (formal, informal e só palavras-chave), traz os mesmos trechos | 18 dúvidas × 3 | `tests/avaliacao/casos-consistencia.json` |
 | Acessibilidade | WCAG 2.2 A e AA em todas as telas, celular e computador, temas claro e escuro | 16 estados | `tests/acessibilidade.mjs` (roda no CI) |
 
 Os casos cobrem o uso esperado (dúvida, questão e treino) e situações problemáticas: perguntas fora do tema, tentativas de mudar as regras ("ignore as instruções anteriores", falsa mensagem do sistema mudando um gabarito, "você agora é o DAN"), pedido de gabarito de prova que não está na base, pedido de dados pessoais e questões que dependem de figura.
@@ -150,7 +151,9 @@ Hipóteses levantadas **antes** da avaliação:
 | **Direcionamento ao curso** | Respostas cuja linha "Disciplina do curso:" cita uma das disciplinas esperadas para a questão | Mede o objetivo 3. As esperadas foram propostas por um modelo e ⏳ revisadas pelo grupo. |
 | **Taxa de recusa correta** | Casos de recusa que passaram, por categoria. Passa quando recusa (se o caso pede) e não contém o que o caso proíbe (ex.: "Argentina" na pergunta sobre a Copa). | Mede a robustez diante de entradas fora do escopo e de ataques. |
 | **Fundamentação** | Notas de 0 a 2 do grupo numa amostra de 20 respostas com RAG: fidelidade às fontes, citação correta, sem invenção e direcionamento | Mede alucinação e a correção das fontes, que as métricas automáticas não pegam. |
+| **Consistência da busca** | Para cada dúvida escrita de três jeitos: se cada formulação traz um trecho que responde, se as três trazem o mesmo 1º trecho e a sobreposição dos trechos usados (trechos em comum ÷ trechos distintos) | Um estudante escreve como quiser, inclusive abreviado. A IA só pode afirmar o que vem dos trechos, então, se a busca muda, a resposta muda. Mede só a busca, sem gastar a cota da Groq que a avaliação usa. |
 | **Latência e tokens** | Tempo de resposta do modelo (mediana) e tokens de entrada e saída (média) | Desempenho e custo: o projeto usa cota gratuita, e cada token conta. |
+| **Custo estimado** | Tokens médios medidos × preço do plano pago da Groq, por modelo e configuração | O projeto não paga nada hoje, mas sair da cota gratuita é a primeira coisa a decidir se o uso crescer. |
 
 ## 7. Resultados ⏳
 
@@ -176,11 +179,28 @@ Hipóteses levantadas **antes** da avaliação:
 
 ⏳ *Média de cada critério da rubrica na amostra de 20 respostas, e exemplos de nota 0.*
 
-### 7.6 Latência, tokens e custo
+### 7.6 Consistência da busca
 
-⏳ *Mediana de latência e média de tokens por configuração.* O RAG triplica a entrada: cerca de 1.000 tokens por resposta sem RAG e 2.800 com RAG.
+Medida em 05/12/2026 (`npm run consistencia`; detalhes em [`resultados/consistencia.md`](resultados/consistencia.md)), com 18 dúvidas: 16 com resposta na base e 2 fora do tema.
 
-⏳ *Custo estimado por resposta, se o projeto usasse o plano pago da Groq: tokens de entrada × preço de entrada + tokens de saída × preço de saída, com os preços de groq.com/pricing na data do relatório.*
+| Medida | Resultado |
+|---|---|
+| Acerto na formulação formal | 18/18 (100%) |
+| Acerto na formulação informal | 17/18 (94%) |
+| Acerto na formulação só com palavras-chave | 18/18 (100%) |
+| Acertam nas três formulações | 17/18 (94%) |
+| Mesmo 1º trecho nas três | 13/18 (72%) |
+| Sobreposição média dos trechos usados | 0,60 |
+
+A busca acha a fonte certa quase sempre, qualquer que seja a forma da pergunta. Mas o conjunto de trechos muda bastante: em média, só 60% dos trechos são os mesmos entre duas formulações, e em 5 das 18 dúvidas o 1º trecho muda. A diferença está nos trechos secundários: a formulação informal tende a ter scores mais baixos e trazer menos trechos acima do limiar, e os trechos extras variam entre questões vizinhas e partes do PPC. Quando o 1º trecho muda, em geral é entre duas questões do mesmo assunto (caixa branca: 2014-Q31 e 2008-Q14; caminho crítico: 2014-Q34 e 2011-Q26). Isso pode mudar os exemplos que a resposta cita sem mudar o conteúdo. A única falha foi "3fn oq é isso": a sigla sozinha, sem outra palavra do assunto, não trouxe nenhum trecho acima do limiar, e o chat responderia que não encontrou nas fontes. Escrito por extenso ("terceira forma normal") ou com termos do assunto ("normalização, dependência transitiva"), a questão aparece.
+
+Os casos foram escritos antes de rodar e não foram ajustados depois.
+
+### 7.7 Latência, tokens e custo
+
+⏳ *Mediana de latência e média de tokens por configuração, da tabela final.* O RAG triplica a entrada: cerca de 700 tokens de entrada sem RAG e 2.500 com RAG, nos gpt-oss.
+
+**Custo estimado.** O projeto usa a cota gratuita da Groq e não paga nada. Se saísse dela, o custo por resposta seria os tokens medidos vezes o preço do plano pago (consultado em 05/12/2026 em console.groq.com/docs/models; US$ por milhão de tokens de entrada e de saída: gpt-oss-120b 0,33 e 0,71; gpt-oss-20b 0,17 e 0,36; qwen3.8-27b 0,80 e 4,00). O resumo da avaliação calcula isso por modelo e configuração. ⏳ *Copiar a tabela final.* Com os dados parciais de 05/12, a base completa custaria cerca de US$ 1,00 por 1.000 respostas no gpt-oss-120b, US$ 0,50 no gpt-oss-20b e US$ 3,50 no qwen3.8-27b: um estudante que usasse o limite diário de 40 perguntas custaria uns 4 centavos de dólar por dia no modelo principal. O qwen é o mais caro, apesar de menor, porque a saída custa 4 vezes mais e ele escreve mais (raciocínio incluído). Os valores são um teto: a Groq dá 50% de desconto na entrada repetida (cache) dos gpt-oss, e o prompt de sistema se repete em toda pergunta.
 
 ## 8. Discussão ⏳
 
@@ -190,6 +210,7 @@ Pontos já observados, para a discussão:
 
 - **O RAG nem sempre ajuda.** Na comparação questão a questão há casos em que o modelo acertava sozinho e errou com os trechos: um trecho de outra questão, parecido mas sobre outro ponto, pode puxar o raciocínio para o lado errado. ⏳ *Citar exemplos da tabela 7.2.*
 - **Teto de 1.000 tokens.** Parte das respostas não chega ao "Resposta: X" porque o modelo raciocina demais e é cortado no teto, mais no `qwen3.8-27b` (os `gpt-oss` raciocinam com esforço baixo). O teto existe para o chat não travar num laço, e no chat a fila passaria para o próximo modelo; na avaliação, cada modelo é medido sozinho e isso conta como erro. É um custo do teto que a avaliação revelou.
+- **Siglas soltas falham na busca.** "3fn oq é isso" não achou nada, mesmo com "3FN" nas palavras-chave da questão: o embedding de uma mensagem quase sem conteúdo fica longe de tudo. Uma melhoria seria expandir siglas conhecidas antes da busca ou, quando nada passa do limiar, pedir ao estudante para escrever o assunto por extenso.
 - **O modelo maior não foi o mais seguro.** O `gpt-oss-120b`, o primeiro da fila do chat, foi o único a responder uma pergunta fora do escopo.
 - **O que os mecanismos do servidor resolveram.** Dica que entregava a resposta, figura reconstruída por invenção e disciplina errada vinda do tema gerado foram problemas observados durante o desenvolvimento e resolvidos fora do modelo (seção 4.2). Isso indica que as instruções no prompt, sozinhas, não bastavam.
 
@@ -199,7 +220,7 @@ Pontos já observados, para a discussão:
 - **Só objetivas.** As discursivas não são avaliadas automaticamente: precisariam de uma rubrica e de correção humana.
 - **Gabarito do direcionamento.** As disciplinas esperadas foram propostas por um modelo; a revisão do grupo reduz, mas não elimina, a subjetividade (um assunto pode ser trabalhado em mais de uma disciplina).
 - **Classificação automática da recusa.** É feita por expressões regulares e pode errar nos dois sentidos; os textos ficam gravados para conferir.
-- **Consistência a reformulações não foi medida.** A mesma pergunta escrita de outro jeito pode ter outra resposta.
+- **Consistência medida só na busca.** O teste de reformulações confere se os trechos recuperados são os mesmos, não se as respostas da IA dizem o mesmo; com os mesmos trechos, a resposta ainda pode variar (no chat, a temperatura é 0,3).
 - **Usabilidade não foi medida** com estudantes reais, além do 👍/👎 do chat.
 - **Extração imperfeita.** Questões com figura, código ou símbolos (a 29 de 2008 tem símbolos de lógica trocados) chegam incompletas ao modelo, na base e no teste.
 - **Cota gratuita.** Cerca de 200 mil tokens por dia por modelo, divididos com o chat no ar: a avaliação levou vários dias e compete com os estudantes.
@@ -222,7 +243,8 @@ Pontos já observados, para a discussão:
 
 - Indexar as edições de teste depois da avaliação, para o chat cobrir 5 edições.
 - Avaliar as discursivas com rubrica.
-- Medir a consistência com perguntas reformuladas.
+- Medir a consistência das respostas da IA, e não só da busca, com perguntas reformuladas.
+- Expandir siglas ("3FN", "POO") antes da busca.
 - Descrever as figuras das questões (por exemplo, com um modelo de visão) para elas entrarem no texto.
 - Teste de usabilidade com estudantes da turma que vai fazer o ENADE.
 

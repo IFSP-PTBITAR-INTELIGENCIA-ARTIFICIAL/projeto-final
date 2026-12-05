@@ -8,6 +8,7 @@
     "start": "next start",
     "lint": "eslint",
     "verificar-base": "node tests/verificar-base.mjs",
+    "consistencia": "node tests/consistencia.mjs",
     "relatorio-chat": "node scripts/relatorio-chat.mjs",
     "acessibilidade": "node tests/acessibilidade.mjs",
     "checar-tokens": "node tests/tokens.mjs",
