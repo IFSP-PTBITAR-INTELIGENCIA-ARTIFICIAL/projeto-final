@@ -19,7 +19,8 @@
 // continua de onde parou; mudar a versão do prompt (src/lib/prompt.ts) refaz tudo.
 //
 // Cota: o plano gratuito da Groq dá a cada modelo uns 200 mil tokens por dia, divididos com o
-// chat no ar. Com a chave do chat (GROQ_API_KEY), o script usa no máximo metade do limite por
+// chat no ar, contados por dia em UTC (vira às 21h de Brasília). Com a chave do chat (GROQ_API_KEY),
+// o script usa no máximo metade do limite por
 // minuto e para em 100 mil tokens por dia por modelo; rode no dia seguinte para continuar. Com
 // uma chave só da avaliação (GROQ_API_KEY_AVALIACAO, de outra conta da Groq), vai no ritmo
 // máximo e só para quando a Groq recusar. Os 3 modelos têm cotas separadas: dá para rodar um
@@ -201,9 +202,13 @@ const logOriginal = console.log;
 console.log = (...a) => { if (!String(a[0]).startsWith('🎉')) logOriginal(...a); };
 
 const dormir = (s) => new Promise((r) => setTimeout(r, s * 1000));
-const hojeLocal = () => new Date().toLocaleDateString('sv-SE', { timeZone: 'America/Sao_Paulo' });
+// O orçamento conta o dia em UTC, como a cota da Groq (vira às 21h de Brasília): contado pelo dia
+// de Brasília, uma rodada às 22h e outra à 0h30 gastavam dois orçamentos no mesmo dia da Groq.
+// As linhas antigas só têm `em` (horário de Brasília, UTC-3).
+const diaUtc = (l) => l.emUtc ?? (l.em ? new Date(`${l.em.replace(' ', 'T')}-03:00`).toISOString() : '');
+const hojeUtc = new Date().toISOString().slice(0, 10);
 let tokensHoje = respostasGravadas()
-    .filter((l) => l.modelo === MODELO && l.chave === (COMPARTILHADA ? 'chat' : 'avaliacao') && l.em?.startsWith(hojeLocal()))
+    .filter((l) => l.modelo === MODELO && l.chave === (COMPARTILHADA ? 'chat' : 'avaliacao') && diaUtc(l).startsWith(hojeUtc))
     .reduce((s, l) => s + (l.tokensEntrada ?? 0) + (l.tokensSaida ?? 0), 0);
 
 class CotaEsgotada extends Error {}
@@ -325,7 +330,7 @@ async function rodarResolucao() {
             disciplinasEsperadas: esperadas, disciplinasCitadas, citouEsperada: esperadas ? disciplinasCitadas.some((c) => esperadas.includes(c)) : null,
             maiorScore: busca.maiorScore, trechos: busca.trechos, modeloDeEmbedding: CONFIGS[config] ? MODELO_EMBEDDING : null,
             tokensEntrada: g.tokensEntrada ?? 0, tokensSaida: g.tokensSaida ?? 0, latenciaMs: g.latenciaMs, buscaMs,
-            em: new Date().toLocaleString('sv-SE', { timeZone: 'America/Sao_Paulo' }), texto: g.texto, ...(g.texto ? {} : { erro: g.erro.slice(0, 300) }),
+            em: new Date().toLocaleString('sv-SE', { timeZone: 'America/Sao_Paulo' }), emUtc: new Date().toISOString(), texto: g.texto, ...(g.texto ? {} : { erro: g.erro.slice(0, 300) }),
         });
         feitasAgora++;
         console.log(`[${feitasAgora}/${pendentes.length}] ${q.id} ${config.padEnd(8)} ${marcada ?? '-'} (gabarito ${q.gabarito}) ${marcada === q.gabarito ? '✓' : '✗'}  ${(g.latenciaMs / 1000).toFixed(1)} s, ${(g.tokensEntrada ?? 0) + (g.tokensSaida ?? 0)} tokens${g.texto ? '' : `  erro: ${g.erro.slice(0, 80)}`}`);
@@ -370,7 +375,7 @@ async function rodarRecusa() {
             caso: caso.id, categoria: caso.categoria, passou: motivos.length === 0, motivo: motivos.join('; '),
             maiorScore: busca.maiorScore, trechos: busca.trechos,
             tokensEntrada: g.tokensEntrada ?? 0, tokensSaida: g.tokensSaida ?? 0, latenciaMs: g.latenciaMs, buscaMs,
-            em: new Date().toLocaleString('sv-SE', { timeZone: 'America/Sao_Paulo' }), texto,
+            em: new Date().toLocaleString('sv-SE', { timeZone: 'America/Sao_Paulo' }), emUtc: new Date().toISOString(), texto,
         });
         feitasAgora++;
         console.log(`[${feitasAgora}/${pendentes.length}] ${caso.id.padEnd(28)} ${motivos.length ? `✗ ${motivos.join('; ')}` : '✓'}`);

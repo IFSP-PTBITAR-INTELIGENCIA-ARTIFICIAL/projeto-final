@@ -219,7 +219,7 @@ Cada modelo é medido sozinho, sem a fila de reserva do chat, e com temperatura 
 
 As respostas ficam em `docs-enade/avaliacao/respostas.jsonl`, fora do git porque trazem trechos das provas. Rodar de novo continua de onde parou, e uma versão nova do prompt é medida do zero. O resumo sai em `docs-enade/avaliacao/resumo.md` e uma linha por resposta, sem o texto, em `resultados.csv`.
 
-**Cota:** cada modelo do plano gratuito da Groq tem uns 200 mil tokens por dia, divididos com o chat no ar, e uma rodada completa (69 questões × 3 configurações) gasta uns 450 mil (medido: uns 1.000 tokens por resposta sem RAG e 2.800 com RAG). Com a chave do chat, o script usa no máximo metade do limite por minuto e para em 100 mil tokens por dia por modelo (`--tpm` e `--orcamento-diario` mudam isso); rode de novo no dia seguinte. Com `GROQ_API_KEY_AVALIACAO`, de outra conta da Groq, vai no ritmo máximo sem tirar cota do chat. Os modelos têm cotas separadas: dá para rodar um processo por modelo ao mesmo tempo.
+**Cota:** cada modelo do plano gratuito da Groq tem uns 200 mil tokens por dia, divididos com o chat no ar, e uma rodada completa (69 questões × 3 configurações) gasta uns 450 mil (medido: uns 1.000 tokens por resposta sem RAG e 2.800 com RAG). Com a chave do chat, o script usa no máximo metade do limite por minuto e para em 100 mil tokens por dia por modelo (`--tpm` e `--orcamento-diario` mudam isso); rode de novo no dia seguinte. O dia é contado em UTC, como na Groq: vira às 21h de Brasília. Com `GROQ_API_KEY_AVALIACAO`, de outra conta da Groq, vai no ritmo máximo sem tirar cota do chat. Os modelos têm cotas separadas: dá para rodar um processo por modelo ao mesmo tempo.
 
 ## Variáveis de ambiente
 
