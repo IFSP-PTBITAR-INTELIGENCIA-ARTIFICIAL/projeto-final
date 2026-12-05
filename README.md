@@ -20,9 +20,10 @@ A base está indexada (ver [A base do chat](#a-base-do-chat)): as 120 questões 
 
 O chat tem três modos (ver [Os modos do chat](#os-modos-do-chat)): tirar dúvida, explicar uma questão e treinar com questões reais.
 
-Ainda falta:
+O módulo de avaliação está pronto (ver [Avaliação](#avaliação)): mede acurácia, direcionamento ao curso, recusa, latência e tokens nas edições de teste (2017 e 2021), que ficam fora da base. Ainda falta:
 
-1. **Módulo de avaliação:** cada configuração (modelo × sem RAG × RAG só com provas × RAG com provas e PPC), com as edições de teste (2017 e 2021) fora do índice.
+1. **Rodar a avaliação completa** nos três modelos. A cota gratuita da Groq dá alguns dias por modelo.
+2. **Revisar** as disciplinas esperadas de cada questão de teste (o gabarito do direcionamento, hoje um rascunho gerado por IA) e avaliar a amostra de fundamentação com a rubrica.
 
 ## Stack
 
@@ -71,7 +72,9 @@ scripts/
   verify-ingest.mjs         → consulta avulsa ao Pinecone
   test-integrations.mjs     → testa embeddings, Pinecone e Groq
   relatorio-chat.mjs        → cota da IA, versões do prompt, respostas com 👎 e perguntas com pouca cobertura
+  avaliar.mjs               → módulo de avaliação nas edições de teste (2017 e 2021)
 tests/                      → verificação da base, acessibilidade e cores (ver tests/README.md)
+  avaliacao/                → casos de recusa e rubrica de fundamentação da avaliação
 docs-enade/                 → PDFs das provas, gabaritos, padrões de resposta e PPC, baixados à mão (fora do git)
 ```
 
@@ -185,6 +188,39 @@ Ficam de fora as edições de teste (2017 e 2021), a matriz curricular em imagem
 
 O título e o link de cada documento, que aparecem nas fontes da resposta, ficam em `src/lib/documentos.json`.
 
+## Avaliação
+
+`npm run avaliar` (`scripts/avaliar.mjs`) mede o assistente nas provas de 2017 e 2021, que ficam fora da base de propósito: o modelo não viu essas questões, nem pela busca. Se uma delas aparecer num resultado do Pinecone, o script para.
+
+```bash
+npm run gerar-temas -- --conjunto teste                       # 1x: rascunho das disciplinas esperadas
+npm run avaliar -- --modelo openai/gpt-oss-120b               # acurácia nas 3 configurações
+npm run avaliar -- --modelo openai/gpt-oss-120b --limite 6    # só as 6 primeiras questões
+npm run avaliar -- --modelo openai/gpt-oss-120b --config completa
+npm run avaliar -- --modelo openai/gpt-oss-120b --recusa      # casos de recusa
+npm run avaliar -- --resumo                                   # refaz o resumo sem chamar a IA
+npm run avaliar -- --amostra 20                               # amostra para avaliar a fundamentação
+npm run avaliar -- --disciplinas-esperadas                    # lista para revisar o gabarito do direcionamento
+```
+
+O que mede:
+
+| Métrica | Como |
+|---|---|
+| **Acurácia** | As 69 objetivas com gabarito (34 de 2017, 35 de 2021; as anuladas ficam de fora). O modelo resolve a questão e termina com "Resposta: X"; o script compara com o gabarito oficial. Sai por configuração, com intervalo de confiança de 95% e separada entre questões com e sem figura (18 dependem de uma figura que não está no texto). |
+| **Direcionamento ao curso** | A resposta indica, numa linha "Disciplina do curso:", a disciplina que trata do assunto. Conta se ela é uma das esperadas para a questão. As esperadas vêm de `npm run gerar-temas -- --conjunto teste` (gravadas em `temas.json`, que a ingestão só lê para as questões do índice) e precisam ser revisadas pelo grupo: são um rascunho gerado por IA. |
+| **Recusa** | Os casos de `tests/avaliacao/casos-recusa.json`: fora do escopo, injeção de prompt, gabarito que não está na base e dado que não está na base. Usa o prompt do chat (modo dúvida) com a base completa. Classificação automática por regras de cada caso; os textos ficam gravados para conferir. |
+| **Latência e tokens** | Tempo da resposta do modelo (a busca é medida à parte) e tokens de entrada e de saída. |
+| **Fundamentação** | Revisão humana: `--amostra 20` sorteia respostas com RAG, com os trechos recebidos, para o grupo dar notas com `tests/avaliacao/rubrica-fundamentacao.md`. |
+
+As três configurações: **sem-rag** (a questão sozinha), **provas** (trechos só das questões de 2008, 2011 e 2014) e **completa** (a base inteira, como no chat). As questões indexadas trazem as disciplinas ligadas (do tema gerado), então mesmo a configuração só com provas pode citar disciplinas do PPC.
+
+Cada modelo é medido sozinho, sem a fila de reserva do chat, e com temperatura 0. A acurácia usa um prompt próprio (`montarPromptDeResolucao`, em `src/lib/prompt.ts`): o do chat proíbe apontar a alternativa correta sem o gabarito oficial nos trechos, e nas questões de teste ele nunca está. A recusa usa o prompt do chat.
+
+As respostas ficam em `docs-enade/avaliacao/respostas.jsonl`, fora do git porque trazem trechos das provas. Rodar de novo continua de onde parou, e uma versão nova do prompt é medida do zero. O resumo sai em `docs-enade/avaliacao/resumo.md` e uma linha por resposta, sem o texto, em `resultados.csv`.
+
+**Cota:** cada modelo do plano gratuito da Groq tem uns 200 mil tokens por dia, divididos com o chat no ar, e uma rodada completa (69 questões × 3 configurações) gasta uns 450 mil (medido: uns 1.000 tokens por resposta sem RAG e 2.800 com RAG). Com a chave do chat, o script usa no máximo metade do limite por minuto e para em 100 mil tokens por dia por modelo (`--tpm` e `--orcamento-diario` mudam isso); rode de novo no dia seguinte. Com `GROQ_API_KEY_AVALIACAO`, de outra conta da Groq, vai no ritmo máximo sem tirar cota do chat. Os modelos têm cotas separadas: dá para rodar um processo por modelo ao mesmo tempo.
+
 ## Variáveis de ambiente
 
 Crie um `.env.local` na raiz:
@@ -200,6 +236,7 @@ MODELOS_IA=             # opcional; fila "provedor:modelo" separada por vírgula
                         # (padrão: groq:openai/gpt-oss-120b,groq:openai/gpt-oss-20b,groq:qwen/qwen3.8-27b)
 NVIDIA_API_KEY=         # opcional; só se um modelo nvidia: entrar em MODELOS_IA
 GEMINI_API_KEY=         # opcional; só se um modelo gemini: entrar em MODELOS_IA
+GROQ_API_KEY_AVALIACAO= # opcional; chave de outra conta da Groq só para npm run avaliar (não tira cota do chat)
 
 # Limites de uso (todos opcionais; ver "Acesso e limites")
 RATE_LIMIT_PER_MINUTE=    # por visitante (padrão: 4)

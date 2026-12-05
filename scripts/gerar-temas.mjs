@@ -6,6 +6,9 @@
 //   npm run gerar-temas
 //   npm run gerar-temas -- --modelo openai/gpt-oss-20b
 //   npm run gerar-temas -- --limite 8     → só 8 questões, para conferir antes de rodar tudo
+//   npm run gerar-temas -- --conjunto teste → as questões de 2017 e 2021, que ficam fora da base:
+//     as disciplinas delas são o rascunho do gabarito do direcionamento ao curso na avaliação
+//     (npm run avaliar), que o grupo revisa. A ingestão só lê os temas do conjunto indice.
 //
 // Para cada questão, um modelo da Groq escreve o tema (uma frase, sem resolver a questão), as
 // palavras-chave que um estudante usaria para buscar o assunto e as disciplinas do PPC que tratam
@@ -56,10 +59,13 @@ const textoDaQuestao = (q) => [
 ].join('\n');
 const resumo = (q) => createHash('sha256').update(textoDaQuestao(q)).digest('hex').slice(0, 16);
 
+const CONJUNTO = opcao('--conjunto') || 'indice';
+const doConjunto = questoes.filter((q) => q.conjunto === CONJUNTO);
+
 // --limite N: só as N primeiras pendentes, para conferir a qualidade antes de rodar tudo
-const pendentes = questoes.filter((q) => q.conjunto === 'indice' && temas[q.id]?.resumoDoTexto !== resumo(q))
+const pendentes = doConjunto.filter((q) => temas[q.id]?.resumoDoTexto !== resumo(q))
     .slice(0, Number(opcao('--limite')) || Infinity);
-console.log(`${questoes.filter((q) => q.conjunto === 'indice').length} questões do índice; ${pendentes.length} sem tema. Modelo: ${MODELO}.`);
+console.log(`${doConjunto.length} questões do conjunto ${CONJUNTO}; ${pendentes.length} sem tema. Modelo: ${MODELO}.`);
 if (!pendentes.length) process.exit(0);
 
 const INSTRUCOES = `Você classifica questões do ENADE de Tecnologia em Análise e Desenvolvimento de Sistemas (ADS) para um índice de busca de um assistente de estudos.
@@ -154,10 +160,12 @@ for (let i = 0; i < pendentes.length; i += QUESTOES_POR_PEDIDO) {
     fs.writeFileSync(SAIDA, JSON.stringify(temas, null, 2) + '\n');
 }
 
-const faltam = questoes.filter((q) => q.conjunto === 'indice' && temas[q.id]?.resumoDoTexto !== resumo(q)).length;
+const faltam = doConjunto.filter((q) => temas[q.id]?.resumoDoTexto !== resumo(q)).length;
 console.log(`\n${SAIDA}: ${Object.keys(temas).length} temas; ${faltam} faltando. Tokens usados: ${tokens}.`);
 if (avisos.length) {
     console.log(`\nPara conferir (${avisos.length}):`);
     for (const a of avisos) console.log(`  ${a}`);
 }
-console.log('Depois, grave a base de novo: npm run ingerir -- --gravar');
+console.log(CONJUNTO === 'indice'
+    ? 'Depois, grave a base de novo: npm run ingerir -- --gravar'
+    : 'Estes temas ficam fora da base (a ingestão só lê os do índice). Revise as disciplinas: são as esperadas na avaliação (npm run avaliar).');

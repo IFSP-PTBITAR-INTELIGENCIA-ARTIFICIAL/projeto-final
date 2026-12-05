@@ -14,7 +14,8 @@
     "extrair-questoes": "node scripts/extrair-questoes.mjs",
     "extrair-disciplinas": "node scripts/extrair-disciplinas.mjs",
     "gerar-temas": "node scripts/gerar-temas.mjs",
-    "ingerir": "node scripts/ingerir-base.mjs"
+    "ingerir": "node scripts/ingerir-base.mjs",
+    "avaliar": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/avaliar.mjs"
   },
   "dependencies": {
     "dotenv": "^17.4.2",
