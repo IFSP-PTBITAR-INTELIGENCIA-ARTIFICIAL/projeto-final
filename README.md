@@ -12,6 +12,15 @@ As respostas se baseiam em documentos indexados (RAG): provas e gabaritos anteri
 
 A arquitetura técnica foi reaproveitada do [CultivAI](https://github.com/Grupo-CultivAI/prototipo), projeto de extensão do mesmo câmpus. O tema, a base de documentos, os objetivos e a avaliação são novos.
 
+O relatório técnico está em [`docs/relatorio.md`](docs/relatorio.md), e os resultados da avaliação, em [`docs/resultados/`](docs/resultados/).
+
+## Integrantes
+
+- Eduarda Cristovão Pereira da Silva
+- Julia Vilela Araujo da Silva
+- Julio Pereira Martin
+- Rogerio dos Santos Barbosa
+
 ## Situação
 
 O código agrícola do CultivAI já saiu: cadastro de cultivos, Painel, ZARC, clima, mapas e as checagens agronômicas. O login também saiu: o assistente é aberto a todos, a qualquer hora, sem cadastro (ver [Acesso e limites](#acesso-e-limites)).
@@ -73,6 +82,10 @@ scripts/
   test-integrations.mjs     → testa embeddings, Pinecone e Groq
   relatorio-chat.mjs        → cota da IA, versões do prompt, respostas com 👎 e perguntas com pouca cobertura
   avaliar.mjs               → módulo de avaliação nas edições de teste (2017 e 2021)
+docs/
+  relatorio.md              → relatório técnico
+  resultados/               → resumo e tabela da avaliação (gerados por npm run avaliar -- --resumo)
+  design-system.md          → componentes e tokens da interface
 tests/                      → verificação da base, acessibilidade e cores (ver tests/README.md)
   avaliacao/                → casos de recusa e rubrica de fundamentação da avaliação
 docs-enade/                 → PDFs das provas, gabaritos, padrões de resposta e PPC, baixados à mão (fora do git)
@@ -217,7 +230,7 @@ As três configurações: **sem-rag** (a questão sozinha), **provas** (trechos 
 
 Cada modelo é medido sozinho, sem a fila de reserva do chat, e com temperatura 0. A acurácia usa um prompt próprio (`montarPromptDeResolucao`, em `src/lib/prompt.ts`): o do chat proíbe apontar a alternativa correta sem o gabarito oficial nos trechos, e nas questões de teste ele nunca está. A recusa usa o prompt do chat.
 
-As respostas ficam em `docs-enade/avaliacao/respostas.jsonl`, fora do git porque trazem trechos das provas. Rodar de novo continua de onde parou, e uma versão nova do prompt é medida do zero. O resumo sai em `docs-enade/avaliacao/resumo.md` e uma linha por resposta, sem o texto, em `resultados.csv`.
+As respostas ficam em `docs-enade/avaliacao/respostas.jsonl`, fora do git porque trazem trechos das provas. Rodar de novo continua de onde parou, e uma versão nova do prompt é medida do zero. Se a internet cai, a rodada para sem gravar a falha como resposta. O resumo sai em [`docs/resultados/resumo.md`](docs/resultados/resumo.md) e uma linha por resposta, sem o texto, em `docs/resultados/resultados.csv`: esses dois ficam no git. Cada modelo entra no resumo só com as questões que já respondeu em todas as configurações, e uma tabela compara o RAG com a questão sozinha, questão a questão (teste exato de McNemar).
 
 **Cota:** cada modelo do plano gratuito da Groq tem uns 200 mil tokens por dia, divididos com o chat no ar, e uma rodada completa (69 questões × 3 configurações) gasta uns 450 mil (medido: uns 1.000 tokens por resposta sem RAG e 2.800 com RAG). Com a chave do chat, o script usa no máximo metade do limite por minuto e para em 100 mil tokens por dia por modelo (`--tpm` e `--orcamento-diario` mudam isso); rode de novo no dia seguinte. O dia é contado em UTC, como na Groq: vira às 21h de Brasília. Com `GROQ_API_KEY_AVALIACAO`, de outra conta da Groq, vai no ritmo máximo sem tirar cota do chat. Os modelos têm cotas separadas: dá para rodar um processo por modelo ao mesmo tempo.
 

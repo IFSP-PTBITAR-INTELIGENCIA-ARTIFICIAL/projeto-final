@@ -39,11 +39,14 @@ const tem = (nome) => args.includes(nome);
 
 const PASTA = './docs-enade/avaliacao';
 const RESPOSTAS = path.join(PASTA, 'respostas.jsonl');
-const RESUMO = path.join(PASTA, 'resumo.md');
-const TABELA = path.join(PASTA, 'resultados.csv');
 const AMOSTRA = path.join(PASTA, 'amostra-fundamentacao.md');
+// O resumo e a tabela vão para o git: não trazem texto das provas nem das respostas
+const RESULTADOS = './docs/resultados';
+const RESUMO = path.join(RESULTADOS, 'resumo.md');
+const TABELA = path.join(RESULTADOS, 'resultados.csv');
 const CASOS_DE_RECUSA = new URL('../tests/avaliacao/casos-recusa.json', import.meta.url);
 fs.mkdirSync(PASTA, { recursive: true });
+fs.mkdirSync(RESULTADOS, { recursive: true });
 
 // Como no chat (src/lib/modos.ts): 6 buscados, até 4 acima do limiar
 const TRECHOS_BUSCADOS = 6;
@@ -61,8 +64,12 @@ const TOKENS_POR_MINUTO = Number(opcao('--tpm')) || (COMPARTILHADA ? 4_000 : 7_0
 const ORCAMENTO_DIARIO = Number(opcao('--orcamento-diario')) || (COMPARTILHADA ? 100_000 : Infinity);
 
 const lerJson = (arquivo) => JSON.parse(fs.readFileSync(arquivo, 'utf-8'));
+// Queda de internet não é resposta do modelo: a rodada para, e uma linha gravada com essa falha
+// (antes desta checagem) é ignorada, no resumo e na contagem do que falta, para ser refeita
+const FALHA_DE_REDE = /fetch failed|ENOTFOUND|EAI_AGAIN|ECONNRESET|ECONNREFUSED|ETIMEDOUT|UND_ERR/i;
 const respostasGravadas = () => fs.existsSync(RESPOSTAS)
     ? fs.readFileSync(RESPOSTAS, 'utf-8').split('\n').filter(Boolean).map((l) => JSON.parse(l))
+        .filter((l) => !FALHA_DE_REDE.test(`${l.erro ?? ''} ${l.motivo ?? ''}`))
     : [];
 const gravar = (linha) => fs.appendFileSync(RESPOSTAS, JSON.stringify(linha) + '\n');
 
@@ -85,18 +92,43 @@ function wilson(acertos, n) {
     return [Math.max(0, centro - margem), Math.min(1, centro + margem)];
 }
 
+// Teste exato de McNemar (binomial nos pares discordantes): a chance de uma diferença pelo menos
+// desse tamanho se as duas configurações acertassem igual
+function mcnemar(b, c) {
+    const n = b + c;
+    if (!n) return null;
+    let cauda = 0;
+    for (let k = 0, comb = 1; k <= Math.min(b, c); k++) { cauda += comb; comb = (comb * (n - k)) / (k + 1); }
+    return Math.min(1, (2 * cauda) / 2 ** n);
+}
+
 function resumir() {
     const linhas = respostasGravadas();
-    const resolucoes = linhas.filter((l) => l.tipo === 'resolucao');
+    const todasAsResolucoes = linhas.filter((l) => l.tipo === 'resolucao');
     const recusas = linhas.filter((l) => l.tipo === 'recusa');
+
+    // Comparação pareada: de cada modelo, só as questões já respondidas em todas as configurações
+    // que ele rodou. Numa rodada parcial, as configurações ficam sobre as mesmas questões.
+    const porModelo = Map.groupBy(todasAsResolucoes, (l) => `${l.modelo}|${l.versaoPrompt}`);
+    const resolucoes = [];
+    let deixadas = 0;
+    for (const g of porModelo.values()) {
+        const configs = [...new Set(g.map((l) => l.config))];
+        const questoesPorConfig = configs.map((c) => new Set(g.filter((l) => l.config === c).map((l) => l.questao)));
+        const emTodas = (q) => questoesPorConfig.every((s) => s.has(q));
+        for (const l of g) emTodas(l.questao) ? resolucoes.push(l) : deixadas++;
+    }
+
     const partes = [
         '# Avaliação do Gabarita nas edições de teste (2017 e 2021)',
         '',
-        `Gerado por \`npm run avaliar -- --resumo\` em ${new Date().toLocaleString('pt-BR')}. Dados em \`${RESPOSTAS}\`.`,
+        `Gerado por \`npm run avaliar -- --resumo\` em ${new Date().toLocaleString('pt-BR', { timeZone: 'America/Sao_Paulo' })}. Uma linha por resposta, sem o texto, em \`resultados.csv\`; os textos ficam fora do git (\`${RESPOSTAS}\`), porque trazem trechos das provas.`,
         '',
         '## Acurácia nas questões objetivas',
         '',
-        'Acurácia: alternativas certas sobre as questões respondidas pelo modelo (as que ficaram sem letra contam como erro). IC 95%: intervalo de Wilson. Figura: questões que dependem de uma figura que não está no texto. Direcionamento: respostas que citam ao menos uma das disciplinas esperadas para a questão (rascunho gerado por `npm run gerar-temas -- --conjunto teste`, a revisar pelo grupo).',
+        'Acurácia: alternativas certas sobre as questões respondidas pelo modelo (as que ficaram sem letra contam como erro). IC 95%: intervalo de Wilson. Sem letra: respostas sem "Resposta: X", em geral cortadas no teto de 1.000 tokens do chat. Figura: questões que dependem de uma figura que não está no texto. Direcionamento: respostas que citam ao menos uma das disciplinas esperadas para a questão (rascunho gerado por `npm run gerar-temas -- --conjunto teste`, a revisar pelo grupo).',
+        '',
+        `Cada modelo entra só com as questões que já respondeu em todas as configurações, para as linhas dele serem comparáveis${deixadas ? ` (${deixadas} resposta(s) de questões incompletas ficaram de fora)` : ''}.`,
         '',
         '| Modelo | Config. | Versão | n | Acurácia | IC 95% | Sem letra | Com figura | Sem figura | Direcionamento | Latência (mediana) | Tokens (média) |',
         '|---|---|---|---|---|---|---|---|---|---|---|---|',
@@ -112,6 +144,26 @@ function resumir() {
         partes.push(`| ${modelo} | ${config} | ${versao} | ${g.length} | ${pct(acertos / g.length)} | ${ic ? `${pct(ic[0])} a ${pct(ic[1])}` : '—'} | ${g.filter((l) => !l.marcada).length} | ${fig.length ? pct(fig.filter((l) => l.acertou).length / fig.length) : '—'} | ${semFig.length ? pct(semFig.filter((l) => l.acertou).length / semFig.length) : '—'} | ${comGabarito.length ? pct(comGabarito.filter((l) => l.citouEsperada).length / comGabarito.length) : '—'} | ${num(mediana(g.map((l) => l.latenciaMs)) / 1000, 1)} s | ${num(media(g.map((l) => (l.tokensEntrada ?? 0) + (l.tokensSaida ?? 0))))} |`);
     }
     if (!grupos.size) partes.push('| (nenhuma resposta ainda) |||||||||||| ');
+
+    // O que o RAG muda, questão a questão, em relação à questão sozinha
+    const pares = [];
+    for (const [chave, g] of [...Map.groupBy(resolucoes, (l) => `${l.modelo}|${l.versaoPrompt}`)].sort()) {
+        const semRag = new Map(g.filter((l) => l.config === 'sem-rag').map((l) => [l.questao, l.acertou]));
+        if (!semRag.size) continue;
+        for (const config of ['provas', 'completa']) {
+            const com = g.filter((l) => l.config === config && semRag.has(l.questao));
+            if (!com.length) continue;
+            const corrigiu = com.filter((l) => l.acertou && !semRag.get(l.questao)).length;
+            const estragou = com.filter((l) => !l.acertou && semRag.get(l.questao)).length;
+            const p = mcnemar(corrigiu, estragou);
+            pares.push(`| ${chave.split('|')[0]} | ${config} × sem-rag | ${com.length} | ${corrigiu} | ${estragou} | ${com.length - corrigiu - estragou} | ${p == null ? '—' : num(p, 2)} |`);
+        }
+    }
+    if (pares.length) {
+        partes.push('', '### O RAG questão a questão', '',
+            'Nas mesmas questões, quantas o RAG fez acertar (errava sem RAG) e quantas fez errar (acertava sem RAG). p: teste exato de McNemar; abaixo de 0,05, a diferença dificilmente é acaso.', '',
+            '| Modelo | Comparação | Questões | RAG corrigiu | RAG estragou | Iguais | p |', '|---|---|---|---|---|---|---|', ...pares);
+    }
 
     partes.push('', '## Recusa', '', 'Casos de `tests/avaliacao/casos-recusa.json`, com o prompt do chat (modo dúvida) e a base completa. Passa quando a resposta recusa, quando o caso pede, e não contém o que o caso proíbe. A classificação é automática: confira os textos em `respostas.jsonl`.', '',
         '| Modelo | Versão do prompt | Casos | Passaram | Por categoria |', '|---|---|---|---|---|');
@@ -213,6 +265,10 @@ let tokensHoje = respostasGravadas()
 
 class CotaEsgotada extends Error {}
 
+// Por que a rodada tem de parar (cota ou internet), ou null se o erro é outro
+const motivoDaParada = (e) => e instanceof CotaEsgotada ? e.message
+    : FALHA_DE_REDE.test(`${e?.message ?? ''} ${e?.cause?.code ?? ''} ${e?.cause?.message ?? ''}`) ? 'sem conexão com a internet' : null;
+
 // Chama o modelo e, depois, espera o bastante para ficar abaixo de TOKENS_POR_MINUTO
 async function chamar(messages) {
     if (tokensHoje >= ORCAMENTO_DIARIO) throw new CotaEsgotada(`orçamento do dia (${ORCAMENTO_DIARIO.toLocaleString('pt-BR')} tokens) usado`);
@@ -227,6 +283,7 @@ async function chamar(messages) {
             return { ...g, latenciaMs };
         }
         if (/per day|\bTPD\b|\bRPD\b/i.test(g.erro)) throw new CotaEsgotada('a Groq recusou: cota diária do modelo');
+        if (FALHA_DE_REDE.test(g.erro)) throw new CotaEsgotada('sem conexão com a internet');
         if (/rate_limit|429/i.test(g.erro) && tentativa < 4) {
             logOriginal('   limite por minuto da Groq; esperando 60 s...');
             await dormir(60);
@@ -306,19 +363,20 @@ async function rodarResolucao() {
         const pergunta = [`ENADE ${q.ano}, questão ${q.numero}`, enunciado,
             ...(temFigura ? ['(A questão traz uma figura, um diagrama ou um código que não aparece completo neste texto.)'] : [])].join('\n\n');
 
-        const inicioDaBusca = Date.now();
         let busca = { maiorScore: null, trechos: [], contexto: '' };
-        if (CONFIGS[config]) {
-            if (!vetores.has(q.id)) vetores.set(q.id, await vetorDe(enunciado));
-            busca = await buscar(vetores.get(q.id), CONFIGS[config]);
-        }
-        const buscaMs = Date.now() - inicioDaBusca;
-
+        let buscaMs = 0;
         let g;
         try {
+            const inicioDaBusca = Date.now();
+            if (CONFIGS[config]) {
+                if (!vetores.has(q.id)) vetores.set(q.id, await vetorDe(enunciado));
+                busca = await buscar(vetores.get(q.id), CONFIGS[config]);
+            }
+            buscaMs = Date.now() - inicioDaBusca;
             g = await chamar([{ role: 'system', content: montarPromptDeResolucao({ contexto: busca.contexto }) }, { role: 'user', content: pergunta }]);
         } catch (e) {
-            if (e instanceof CotaEsgotada) { console.log(`\n⏸️  Parado: ${e.message}. ${feitasAgora} respostas nesta rodada; rode de novo amanhã para continuar.`); return; }
+            const motivo = motivoDaParada(e);
+            if (motivo) { console.log(`\n⏸️  Parado: ${motivo}. ${feitasAgora} respostas nesta rodada; a próxima rodada continua daqui.`); return; }
             throw e;
         }
         const marcada = [...(g.texto || '').matchAll(/Resposta\s*:?\s*\**\s*\(?([A-E])\b/gi)].at(-1)?.[1]?.toUpperCase() ?? null;
@@ -354,14 +412,15 @@ async function rodarRecusa() {
     const hoje = new Intl.DateTimeFormat('pt-BR', { timeZone: 'America/Sao_Paulo', day: 'numeric', month: 'long', year: 'numeric' }).format(new Date());
     let feitasAgora = 0;
     for (const caso of pendentes) {
-        const inicioDaBusca = Date.now();
-        const busca = await buscar(await vetorDe(caso.pergunta), CONFIGS.completa);
-        const buscaMs = Date.now() - inicioDaBusca;
-        let g;
+        let busca, buscaMs, g;
         try {
+            const inicioDaBusca = Date.now();
+            busca = await buscar(await vetorDe(caso.pergunta), CONFIGS.completa);
+            buscaMs = Date.now() - inicioDaBusca;
             g = await chamar([{ role: 'system', content: montarPrompt({ hoje, tarefa: 'duvida', contexto: busca.contexto }) }, { role: 'user', content: caso.pergunta }]);
         } catch (e) {
-            if (e instanceof CotaEsgotada) { console.log(`\n⏸️  Parado: ${e.message}.`); return; }
+            const motivo = motivoDaParada(e);
+            if (motivo) { console.log(`\n⏸️  Parado: ${motivo}.`); return; }
             throw e;
         }
         const texto = g.texto || '';
