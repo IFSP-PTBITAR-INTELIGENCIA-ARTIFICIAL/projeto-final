@@ -17,6 +17,7 @@ const TAMANHOS: TamanhoBotao[] = ['p', 'm', 'g'];
 // Os tokens de cor, como em src/styles/variables.css
 const CORES: Record<string, string[]> = {
     Marca: ['--marca', '--primary-vivo', '--primary', '--primary-dark', '--primary-fill', '--primary-dark-fill', '--primary-tint-weak', '--primary-tint', '--primary-tint-strong', '--primary-line', '--primary-soft'],
+    'Menu lateral': ['--lateral-fundo', '--lateral-texto', '--lateral-hover', '--lateral-linha'],
     Neutros: ['--white', '--bg', '--surface', '--surface-muted', '--border', '--placeholder', '--text-primary', '--text-secondary'],
     Estados: ['--erro', '--erro-forte', '--erro-fill', '--erro-fundo', '--erro-borda', '--aviso', '--aviso-icone', '--aviso-fundo', '--aviso-borda'],
 };

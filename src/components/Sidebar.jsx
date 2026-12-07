@@ -21,10 +21,10 @@ export default function Sidebar() {
     return (
         <aside className={styles.sidebar}>
             <div className={styles.marca}>
-                <div style={{ background: 'var(--marca)', padding: '10px', borderRadius: 'var(--radius-md)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                    <ListChecks size={24} aria-hidden="true" color="var(--white)" />
+                <div className={styles.logo}>
+                    <ListChecks size={24} aria-hidden="true" />
                 </div>
-                <h2 style={{ margin: 0, fontSize: '1.4rem', fontWeight: '700', color: 'var(--primary-dark)', letterSpacing: '-0.5px' }}>{NOME_DO_APP}</h2>
+                <h2 className={styles.nomeApp}>{NOME_DO_APP}</h2>
             </div>
 
             <nav className={styles.nav}>

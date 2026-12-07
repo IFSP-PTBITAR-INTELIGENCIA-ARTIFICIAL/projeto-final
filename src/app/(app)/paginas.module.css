@@ -1,4 +1,4 @@
-/* Estilos das páginas do app (chat) que precisam mudar no celular. O restante
+/* Estilos das telas com o menu lateral (início, chat, privacidade) que precisam mudar no celular. O restante
    continua inline nos componentes; aqui ficam só as propriedades que o media
    query precisa sobrescrever (estilo inline não pode ser sobrescrito por classe). */
 

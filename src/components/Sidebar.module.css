@@ -1,9 +1,10 @@
+/* No computador, o menu tem o verde do cabeçalho do portal do IFSP (--lateral-*). No celular ele
+   vira a barra clara do rodapé (no fim do arquivo). */
 .sidebar {
     width: 280px;
     height: 100vh;
     flex-shrink: 0;
-    background-color: var(--surface);
-    border-right: 1px solid var(--border);
+    background: var(--lateral-fundo);
     display: flex;
     flex-direction: column;
     padding: 2rem 1.5rem;
@@ -18,7 +19,26 @@
     gap: 12px;
     padding-bottom: 2.5rem;
     margin-bottom: 2rem;
-    border-bottom: 1px solid var(--border);
+    border-bottom: 1px solid var(--lateral-linha);
+}
+
+/* Ícone do app em branco, para destacar do verde do menu */
+.logo {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 10px;
+    border-radius: var(--radius-md);
+    background: var(--white);
+    color: var(--primary-fill);
+}
+
+.nomeApp {
+    margin: 0;
+    font-size: 1.4rem;
+    font-weight: 700;
+    letter-spacing: -0.5px;
+    color: var(--white);
 }
 
 .nav {
@@ -37,17 +57,24 @@
     align-items: center;
     gap: 12px;
     font-size: 0.95rem;
-    color: var(--text-secondary);
+    color: var(--lateral-texto);
 }
 
 .link:hover {
-    background: var(--bg);
+    background: var(--lateral-hover);
+    color: var(--white);
+}
+
+/* O contorno de foco padrão é verde-escuro e sumiria no verde do menu */
+.link:focus-visible {
+    outline-color: var(--white);
+    outline-offset: 2px;
 }
 
 .ativo,
 .ativo:hover {
-    background: var(--primary-fill);
-    color: var(--white);
+    background: var(--white);
+    color: var(--primary-fill);
     font-weight: 600;
     box-shadow: var(--shadow-strong);
 }
@@ -83,7 +110,7 @@
         align-items: stretch;
         gap: 0.25rem;
         padding: 0.4rem 0.5rem calc(0.4rem + env(safe-area-inset-bottom));
-        border-right: none;
+        background: var(--surface);
         border-top: 1px solid var(--border);
         box-shadow: var(--shadow-up);
         z-index: var(--z-navegacao-celular);
@@ -109,10 +136,22 @@
         font-size: 0.7rem;
         text-align: center;
         line-height: 1.2;
+        color: var(--text-secondary);
+    }
+
+    .link:hover {
+        background: var(--bg);
+        color: var(--text-secondary);
+    }
+
+    .link:focus-visible {
+        outline-color: var(--primary-dark);
     }
 
     .ativo,
     .ativo:hover {
+        background: var(--primary-fill);
+        color: var(--white);
         box-shadow: none;
     }
 

@@ -1,6 +1,6 @@
 "use client";
 import { useId, useState } from "react";
-import styles from "@/app/(chat)/paginas.module.css";
+import styles from "@/app/(app)/paginas.module.css";
 
 // Perguntas do dia num anel que vai enchendo conforme são usadas, com a explicação ao passar
 // o mouse, ao focar pelo teclado ou ao tocar no celular. O limite conta as perguntas feitas

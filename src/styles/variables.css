@@ -3,31 +3,39 @@
    exceção é o ícone do app (src/app/icon.svg), uma imagem com cores fixas. Catálogo e regras
    de uso: docs/design-system.md.
 
-   Paleta do Instituto Federal: verde #2F9E41 e vermelho #CD191E, as cores da marca dos IFs. O
-   verde oficial dá só 3,45:1 com texto branco (o mínimo para texto é 4,5:1): fica no fundo do
-   ícone do app (--marca), onde basta 3:1. Texto, links e botões usam verdes mais escuros do
-   mesmo tom. */
+   Paleta dos sites do IFSP: os verdes do cabeçalho do portal (#0F7522, #09661A) e da faixa de
+   menu (#00420C), o verde da marca dos IFs (#2F9E41), o vermelho #CD191E e cinzas neutros. O
+   tema escuro usa o grafite do SUAP. O verde da marca dá só 3,45:1 com texto branco (o mínimo
+   para texto é 4,5:1): fica no ícone do app, nas bordas e nos ícones, onde basta 3:1. */
 :root {
   /* --- Verde, a cor da marca ---
-     Contraste com texto branco (WCAG 1.4.3 pede 4,5:1): --primary 5,41:1, --primary-dark 6,6:1.
-     O --primary é o verde mais claro que ainda passa sobre o --primary-tint-strong (4,52:1); o
-     --primary-dark fica só um passo abaixo, para a tela lembrar o verde do IF e não escurecer. */
-  --primary: #1E7A2F;
-  --primary-dark: #1A6B2A;
+     Contraste com texto branco (WCAG 1.4.3 pede 4,5:1): --primary 5,85:1, --primary-dark 7,17:1.
+     --primary sobre o --primary-tint-strong: 4,66:1. */
+  --primary: #0F7522;
+  --primary-dark: #09661A;
   /* Verde oficial do IF, só atrás do ícone branco do app (3,45:1; ícone pede 3:1). Nunca em texto. */
   --marca: #2F9E41;
   /* O mesmo verde do IF em bordas e ícones, que não são texto: pedem 3:1 (WCAG 1.4.11). Dá 3,45:1
-     no branco, 3,29:1 no --bg e 3,03:1 ou mais nos fundos --primary-tint e --primary-tint-weak.
-     Não usar em texto nem sobre o --primary-tint-strong (2,88:1). */
+     no branco, 3,25:1 no --bg e cerca de 3:1 nos fundos --primary-tint e --primary-tint-weak.
+     Não usar em texto nem sobre o --primary-tint-strong. */
   --primary-vivo: #2F9E41;
   /* Verdes de FUNDO, com texto branco por cima (botão principal, item ativo do menu, balão do
      estudante). No tema claro são os mesmos verdes de cima; no escuro, --primary e --primary-dark
      viram verdes claros, para texto e ícones, e estes continuam escuros para o branco seguir
      legível. */
-  --primary-fill: #1E7A2F;
-  --primary-dark-fill: #1A6B2A; /* botão principal ao passar o mouse */
+  --primary-fill: #0F7522;
+  --primary-dark-fill: #09661A; /* botão principal ao passar o mouse */
+
+  /* --- Menu lateral (computador): o degradê do cabeçalho do portal do IFSP até a faixa de menu ---
+     Texto a 85% de branco: 4,69:1 no ponto mais claro. Item ativo: fundo branco e --primary (5,85:1).
+     No celular, o menu vira a barra do rodapé, clara, e não usa estes tokens. */
+  --lateral-fundo: linear-gradient(180deg, #0F7522 0%, #00420C 100%);
+  --lateral-texto: rgba(255, 255, 255, 0.85);
+  --lateral-hover: rgba(255, 255, 255, 0.12);
+  --lateral-linha: rgba(255, 255, 255, 0.2);
+
   /* Tons claros por transparência, para funcionar sobre o branco e sobre o fundo cinza. A base
-     é o verde oficial do IF: com ela os tons saem mais vivos. --primary sobre o mais forte: 4,52:1. */
+     é o verde oficial do IF: com ela os tons saem mais vivos. */
   --primary-tint-weak: rgba(47, 158, 65, 0.06);   /* fundo de dica e de destaque discreto */
   --primary-tint: rgba(47, 158, 65, 0.08);        /* item marcado, botão secundário */
   --primary-tint-strong: rgba(47, 158, 65, 0.16); /* passar o mouse sobre um item verde-claro */
@@ -36,13 +44,12 @@
 
   /* --- Neutros --- */
   --white: #FFFFFF;
-  --bg: #F8FAF9;
+  --bg: #F8F8F8;
   --surface: #FFFFFF;
   --surface-muted: #FDFDFD; /* campos e opções de formulário, um tom abaixo do branco */
-  --surface-translucent: rgba(255, 255, 255, 0.85); /* topo da página inicial, sobre o conteúdo */
   --surface-hover: rgba(0, 0, 0, 0.04);             /* passar o mouse sobre um botão neutro */
-  --border: #EEF2EF;
-  --placeholder: #E5EAE7;   /* esboço da tela enquanto carrega */
+  --border: #E8E7E7;
+  --placeholder: #E6E6E6;   /* esboço da tela enquanto carrega */
 
   --text-primary: #1F2937;
   /* 5,6:1 ou mais em todos os fundos do app. O #6B7280 de antes passava no branco (4,83:1),
@@ -94,18 +101,18 @@
   --radius-pill: 999px;
 
   /* --- Sombras --- */
-  --shadow-sm: 0 1px 2px rgba(15, 77, 28, 0.05);
-  --shadow-md: 0 4px 12px rgba(15, 77, 28, 0.08);
-  --shadow-lg: 0 12px 30px rgba(15, 77, 28, 0.12);
-  --shadow-strong: 0 4px 12px rgba(15, 77, 28, 0.15);    /* balão do estudante, item ativo do menu */
-  --shadow-up: 0 -6px 12px rgba(15, 77, 28, 0.06);       /* barras presas no pé da tela */
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.05);
+  --shadow-md: 0 4px 12px rgba(0, 0, 0, 0.08);
+  --shadow-lg: 0 12px 30px rgba(0, 0, 0, 0.12);
+  --shadow-strong: 0 4px 12px rgba(0, 0, 0, 0.15);    /* balão do estudante, item ativo do menu */
+  --shadow-up: 0 -6px 12px rgba(0, 0, 0, 0.06);       /* barras presas no pé da tela */
   --shadow-float: 0 6px 18px rgba(0, 0, 0, 0.2);         /* dica flutuante */
   --shadow-primary: 0 8px 20px rgba(47, 158, 65, 0.25);  /* botão principal grande */
   --shadow-primary-sm: 0 4px 10px rgba(47, 158, 65, 0.2);
   --focus-ring: 0 0 0 3px rgba(47, 158, 65, 0.25);       /* campo em foco */
   --focus-ring-erro: 0 0 0 3px rgba(205, 25, 30, 0.2);   /* campo com erro em foco */
-  --scrollbar: rgba(15, 77, 28, 0.2);
-  --scrollbar-hover: rgba(15, 77, 28, 0.4);
+  --scrollbar: rgba(0, 0, 0, 0.2);
+  --scrollbar-hover: rgba(0, 0, 0, 0.4);
 
   /* --- Camadas (z-index), da mais baixa para a mais alta --- */
   --z-acima: 1;          /* um item sobre os vizinhos (dia de hoje no calendário) */
@@ -123,9 +130,10 @@
 /* --- Tema escuro ---
    Ligado por data-tema="escuro" no <html>: o script do layout (src/lib/tema.js) põe o atributo
    antes da página aparecer, conforme a escolha salva ou, sem escolha, o tema do aparelho. Só na
-   tela: a impressão da conversa sai sempre no claro. Contraste conferido par a par (texto 13,9:1
-   no cartão, texto de apoio 5,3:1 ou mais em todos os fundos, verde 8,3:1 no cartão e 6,6:1 no
-   verde-claro, branco sobre os verdes de fundo 5,41:1 ou mais); o npm run acessibilidade confere
+   tela: a impressão da conversa sai sempre no claro. Os neutros são o grafite do menu do SUAP.
+   Contraste conferido par a par (texto 13,4:1
+   no cartão, texto de apoio 4,9:1 ou mais em todos os fundos, verde 8,2:1 no cartão e 6,6:1 no
+   verde-claro, branco sobre os verdes de fundo 5,85:1 ou mais); o npm run acessibilidade confere
    também as telas no escuro. */
 @media screen {
   :root[data-tema="escuro"] {
@@ -134,22 +142,22 @@
     --primary: #6CCB7A;        /* texto, links, ícones e bordas verdes */
     --primary-dark: #B4E6BC;   /* títulos e texto sobre os fundos verde-claros */
     --primary-vivo: #6CCB7A;   /* bordas e ícones: o mesmo verde claro do texto */
-    --primary-dark-fill: #0F4D1C;
+    --primary-dark-fill: #00420C;
+    --lateral-fundo: linear-gradient(180deg, #0B4A17 0%, #052A0B 100%);
     --primary-tint-weak: rgba(108, 203, 122, 0.06);
     --primary-tint: rgba(108, 203, 122, 0.1);
     --primary-tint-strong: rgba(108, 203, 122, 0.18);
     --primary-line: rgba(108, 203, 122, 0.4);
     --primary-soft: #18361F;
 
-    --bg: #0E1511;
-    --surface: #16201A;
-    --surface-muted: #1A251E;
-    --surface-translucent: rgba(14, 21, 17, 0.85);
+    --bg: #141414;
+    --surface: #1F1F1F;
+    --surface-muted: #242424;
     --surface-hover: rgba(255, 255, 255, 0.06);
-    --border: #2B3A31;
-    --placeholder: #223029;
-    --text-primary: #E5ECE7;
-    --text-secondary: #A3B1A8;
+    --border: #333333;
+    --placeholder: #2A2A2A;
+    --text-primary: #E8E8E8;
+    --text-secondary: #ABABAB;
 
     --erro: #F87171;
     --erro-fundo: #2B1515;

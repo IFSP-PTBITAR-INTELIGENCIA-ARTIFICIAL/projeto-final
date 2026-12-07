@@ -1,4 +1,4 @@
-/* Página inicial (src/app/(public)/page.js). O <main> global centraliza em flex; a página
+/* Página inicial (src/app/(app)/page.js), dentro do menu lateral. O <main> global centraliza em flex; a página
    ocupa a largura toda e começa no topo. */
 .pagina {
     align-self: stretch;
