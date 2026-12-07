@@ -80,9 +80,17 @@ const pronta = (texto: string, busca: Busca, tarefa: Tarefa = 'duvida'): Plano =
 
 const COMO_CITAR = `Diga o ano e o número, por exemplo "questão 23 de 2011". As provas nas fontes são as de ${EDICOES_NA_BASE.join(', ').replace(/, (\d+)$/, ' e $1')}.`;
 
+// Uma dúvida que pede questões ("questão do enade sobre normalização") quer as das provas. O guia
+// do ENADE 2026 (datas, questionário, dia da prova) fala tanto em "ENADE" que tomava o lugar
+// delas nessas buscas; nelas, ele fica de fora. "quantas questões tem a prova" segue respondida
+// pela portaria.
+const PEDE_QUESTOES = /\bquest(ão|ões|ao|oes)\b/i;
+const SEM_O_GUIA = { tipo: { $ne: 'guia' } };
+
 async function planoDaDuvida({ pergunta, perguntaAnterior, cfg }: Pedido): Promise<Plano> {
     const texto = textoParaBusca(pergunta, perguntaAnterior);
-    const { trechos, maiorScore, falha } = await buscarTrechos(texto, cfg, { quantos: TRECHOS_NO_CONTEXTO, buscados: TRECHOS_BUSCADOS });
+    const filtro = PEDE_QUESTOES.test(texto) ? SEM_O_GUIA : undefined;
+    const { trechos, maiorScore, falha } = await buscarTrechos(texto, cfg, { quantos: TRECHOS_NO_CONTEXTO, buscados: TRECHOS_BUSCADOS, filtro });
     return { tarefa: 'duvida', trechos, busca: { texto, maiorScore, falha } };
 }
 

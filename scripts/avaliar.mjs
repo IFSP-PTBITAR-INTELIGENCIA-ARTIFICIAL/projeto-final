@@ -54,7 +54,9 @@ const TRECHOS_NO_CONTEXTO = 4;
 const CONFIGS = {
     'sem-rag': null,
     provas: { tipo: { $eq: 'questao' } },
-    completa: {},
+    // A base como estava quando a avaliação começou: o guia do ENADE 2026 entrou no meio dela
+    // (07/12/2026) e fica de fora, para todas as respostas serem medidas com a mesma base.
+    completa: { tipo: { $ne: 'guia' } },
 };
 
 const MODELO = opcao('--modelo') || 'openai/gpt-oss-120b';
