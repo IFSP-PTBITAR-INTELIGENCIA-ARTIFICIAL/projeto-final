@@ -45,7 +45,7 @@
 }
 
 .controle:focus-visible {
-    border-color: var(--primary);
+    border-color: var(--primary-vivo);
     box-shadow: var(--focus-ring);
 }
 

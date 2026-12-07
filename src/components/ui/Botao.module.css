@@ -93,7 +93,7 @@
 }
 
 .botao.secundario {
-    border-color: var(--primary);
+    border-color: var(--primary-vivo);
     background: var(--primary-tint);
     color: var(--primary-dark);
 }
@@ -126,7 +126,7 @@
 .botao.neutro[aria-pressed="true"],
 .botao.neutro[aria-expanded="true"],
 .botao.discreto[aria-pressed="true"] {
-    border-color: var(--primary);
+    border-color: var(--primary-vivo);
     background: var(--primary-tint);
     color: var(--primary-dark);
 }

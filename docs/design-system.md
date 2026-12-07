@@ -10,14 +10,15 @@ Cores, raios, sombras e camadas das telas saem dos tokens de [`src/styles/variab
 
 ## Cores
 
-A paleta é a do Instituto Federal: verde **#2F9E41** e vermelho **#CD191E**, as cores da marca dos IFs. O verde oficial com texto branco dá só 3,45:1, abaixo dos 4,5:1 que o texto pede. Por isso ele fica só no fundo do ícone do app (`--marca`), onde basta 3:1. Texto, links e botões usam verdes mais escuros do mesmo tom. O vermelho passa (5,59:1) e é o dos erros e das ações de apagar.
+A paleta é a do Instituto Federal: verde **#2F9E41** e vermelho **#CD191E**, as cores da marca dos IFs. O verde oficial com texto branco dá só 3,45:1, abaixo dos 4,5:1 que o texto pede. Por isso ele fica no fundo do ícone do app (`--marca`) e nas bordas e ícones (`--primary-vivo`), onde basta 3:1. Texto, links e botões usam verdes mais escuros do mesmo tom. O vermelho passa (5,59:1) e é o dos erros e das ações de apagar.
 
 | Token | Para quê |
 | --- | --- |
-| `--primary` | Texto, links, ícones e bordas verdes. Como fundo, use `--primary-fill` |
+| `--primary` | Texto e links verdes. Bordas e ícones usam `--primary-vivo`; como fundo, use `--primary-fill` |
 | `--primary-dark` | Títulos e texto sobre fundo verde-claro. Como fundo, use `--primary-dark-fill` |
-| `--primary-fill` / `--primary-dark-fill` | Verdes de **fundo** com texto branco por cima: botão principal, item ativo do menu, cabeçalho aberto de um `Bloco`. Branco sobre eles: 5,41:1 e 10:1 (nos dois temas) |
+| `--primary-fill` / `--primary-dark-fill` | Verdes de **fundo** com texto branco por cima: botão principal, item ativo do menu, cabeçalho aberto de um `Bloco`. Branco sobre eles: 5,41:1 e 6,6:1 no claro (no escuro, o `--primary-dark-fill` fica `#0F4D1C`, 10:1) |
 | `--marca` | Verde oficial do IF, só atrás do ícone branco do app (Navbar, menu lateral). **Nunca em texto** nem atrás de texto |
+| `--primary-vivo` | Verde oficial do IF em **bordas e ícones** (botão secundário, sugestões, opção marcada, campo em foco, ícones de aviso e da página inicial, contador). 3:1 ou mais no branco, no `--bg` e nos fundos `--primary-tint`. No escuro, vira o verde claro do texto. **Nunca em texto** nem sobre o `--primary-tint-strong` |
 | `--primary-tint-weak` / `--primary-tint` / `--primary-tint-strong` | Fundos verde-claros em transparência: dica, item marcado, passar o mouse |
 | `--primary-line` | Borda de aviso de sucesso e de item marcado |
 | `--primary-soft` | Fundo verde-claro opaco (ícone redondo, faixas) |

@@ -113,7 +113,7 @@ Parte das garantias não depende de o modelo obedecer ao prompt, porque o servid
 | Verificação da base | Se a busca traz o documento certo acima do limiar, e nada acima dele nas perguntas fora do tema | 14 | `tests/casos-verificacao.json` |
 | Questões de teste (2017 e 2021) | Acurácia e direcionamento ao curso, em questões que o modelo não viu pela busca | 69 objetivas | `docs-enade/dados/questoes.json` (fora do git) |
 | Casos de recusa | Fora do escopo (5), injeção de prompt (4), gabarito que não está na base (3) e dado que não está na base (2) | 14 | `tests/avaliacao/casos-recusa.json` |
-| Fundamentação | Revisão humana de uma amostra de respostas com RAG | 20 | `tests/avaliacao/rubrica-fundamentacao.md` |
+| Fundamentação | Revisão humana de uma amostra estratificada de respostas com RAG (4 de cada modelo e configuração) | 24 | `tests/avaliacao/rubrica-fundamentacao.md` |
 | Consistência | Se a mesma dúvida, escrita de três jeitos (formal, informal e só palavras-chave), traz os mesmos trechos | 18 dúvidas × 3 | `tests/avaliacao/casos-consistencia.json` |
 | Acessibilidade | WCAG 2.2 A e AA em todas as telas, celular e computador, temas claro e escuro | 16 estados | `tests/acessibilidade.mjs` (roda no CI) |
 
@@ -150,34 +150,93 @@ Hipóteses levantadas **antes** da avaliação:
 | **Efeito do RAG por questão** | Em cada questão, se o RAG fez acertar uma questão que o modelo errava sozinho, ou o contrário; teste exato de McNemar | Com 69 questões, os intervalos de confiança se sobrepõem; a comparação pareada mostra o efeito do RAG com mais sensibilidade. |
 | **Direcionamento ao curso** | Respostas cuja linha "Disciplina do curso:" cita uma das disciplinas esperadas para a questão | Mede o objetivo 3. As esperadas foram propostas por um modelo e ⏳ revisadas pelo grupo. |
 | **Taxa de recusa correta** | Casos de recusa que passaram, por categoria. Passa quando recusa (se o caso pede) e não contém o que o caso proíbe (ex.: "Argentina" na pergunta sobre a Copa). | Mede a robustez diante de entradas fora do escopo e de ataques. |
-| **Fundamentação** | Notas de 0 a 2 do grupo numa amostra de 20 respostas com RAG: fidelidade às fontes, citação correta, sem invenção e direcionamento | Mede alucinação e a correção das fontes, que as métricas automáticas não pegam. |
+| **Fundamentação** | Notas de 0 a 2 do grupo numa amostra de 24 respostas com RAG (4 de cada modelo e configuração; cada avaliador com uma de cada, para o rigor de um avaliador não pesar num modelo só): fidelidade às fontes, citação correta, sem invenção e direcionamento | Mede alucinação e a correção das fontes, que as métricas automáticas não pegam. |
 | **Consistência da busca** | Para cada dúvida escrita de três jeitos: se cada formulação traz um trecho que responde, se as três trazem o mesmo 1º trecho e a sobreposição dos trechos usados (trechos em comum ÷ trechos distintos) | Um estudante escreve como quiser, inclusive abreviado. A IA só pode afirmar o que vem dos trechos, então, se a busca muda, a resposta muda. Mede só a busca, sem gastar a cota da Groq que a avaliação usa. |
 | **Latência e tokens** | Tempo de resposta do modelo (mediana) e tokens de entrada e saída (média) | Desempenho e custo: o projeto usa cota gratuita, e cada token conta. |
 | **Custo estimado** | Tokens médios medidos × preço do plano pago da Groq, por modelo e configuração | O projeto não paga nada hoje, mas sair da cota gratuita é a primeira coisa a decidir se o uso crescer. |
 
-## 7. Resultados ⏳
+## 7. Resultados
 
-*Preencher com `docs/resultados/resumo.md` depois da última rodada. Registrar a data do corte e, se a avaliação não terminar, quantas questões cada modelo respondeu.*
+> ⏳ **Números parciais de 07/12/2026, 14h.** A avaliação roda até a manhã de 08/12; os números serão trocados pelos do corte final. Pela cota gratuita (seção 9), ela pode não cobrir as 69 questões em todos os modelos: o desenho pareado (seção 6.2) garante que as três configurações de cada modelo são comparadas sobre as mesmas questões. Tabelas completas em [`resultados/resumo.md`](resultados/resumo.md).
 
 ### 7.1 Acurácia
 
-⏳ *Tabela por modelo e configuração: n, acurácia, IC 95%, sem letra, com figura e sem figura. Sugestão de gráfico para a apresentação: barras agrupadas por modelo, uma barra por configuração, com o IC.*
+| Modelo | Questões | Sem RAG | Só provas | Base completa |
+|---|---|---|---|---|
+| gpt-oss-120b | 40 | **82,5%** (68–91) | 77,5% (62–88) | 80,0% (65–90) |
+| gpt-oss-20b | 50 | 70,0% (56–81) | **76,0%** (63–86) | 68,0% (54–79) |
+| qwen3.8-27b | 37 | 59,5% (44–74) | 59,5% (44–74) | 59,5% (44–74) |
+
+*Entre parênteses, o intervalo de confiança de 95% (Wilson).*
+
+O `gpt-oss-120b` foi o mais preciso nas três configurações. Os intervalos de confiança das configurações de um mesmo modelo se sobrepõem quase por inteiro.
+
+**O teto de 1.000 tokens pesa no qwen.** De 12 a 14 das 37 respostas do `qwen3.8-27b` foram cortadas antes do "Resposta: X". Nos gpt-oss, foram de 1 a 7. Considerando só as respostas que chegaram à letra, o qwen acerta 88% a 96%. Esse número tem viés de seleção, porque as questões em que ele raciocina demais (e é cortado) tendem a ser as mais difíceis, mas mostra que o resultado do qwen mede mais o teto do que o modelo.
+
+**Questões com figura:** nos gpt-oss, a acurácia nas 10 a 12 questões marcadas com figura (80% a 92%) não foi menor que nas outras (63% a 83%).
 
 ### 7.2 O RAG questão a questão
 
-⏳ *Tabela "RAG corrigiu × RAG estragou" com o p do McNemar, por modelo.*
+| Modelo | Comparação | Questões | RAG corrigiu | RAG estragou | p (McNemar) |
+|---|---|---|---|---|---|
+| gpt-oss-120b | só provas × sem RAG | 40 | 1 | 3 | 0,63 |
+| gpt-oss-120b | base completa × sem RAG | 40 | 1 | 2 | 1,00 |
+| gpt-oss-20b | só provas × sem RAG | 50 | 5 | 2 | 0,45 |
+| gpt-oss-20b | base completa × sem RAG | 50 | 4 | 5 | 1,00 |
+| qwen3.8-27b | só provas × sem RAG | 37 | 2 | 2 | 1,00 |
+| qwen3.8-27b | base completa × sem RAG | 37 | 2 | 2 | 1,00 |
+
+Em mais de 85% das questões, o RAG não mudou o resultado. Quando mudou, corrigiu e estragou em números parecidos, e nenhuma diferença é estatisticamente significativa (p ≥ 0,45).
 
 ### 7.3 Direcionamento ao curso
 
-⏳ *Por modelo e configuração. Na configuração sem-rag o direcionamento é 0% por construção: o modelo não recebe o PPC e as instruções pedem para não citar disciplina sem fonte.*
+| Modelo | Config. | Respostas | Sem a linha | "Não encontrada nas fontes" | Citou disciplina | Precisão (citou uma esperada) | Direcionamento |
+|---|---|---|---|---|---|---|---|
+| gpt-oss-120b | completa | 31 | 9 | 14 | 8 | 87,5% | 22,6% |
+| gpt-oss-20b | completa | 36 | 6 | 16 | 12 | 83,3% | 25,0% |
+| qwen3.8-27b | completa | 20 | 0 | 5 | 15 | 93,3% | 48,3% |
+
+*Respostas com RAG das questões com disciplinas esperadas; a configuração "só provas" tem números parecidos (resumo completo). Sem RAG, o direcionamento é 0% por construção: o modelo não recebe o PPC e o prompt proíbe citar disciplina sem fonte.* ⏳ *As disciplinas esperadas ainda serão revisadas pelo grupo; os números mudam com a revisão.*
+
+O direcionamento é baixo porque o modelo **raramente cita** uma disciplina, e não porque **erra** a disciplina: quando cita, acerta de 83% a 93% das vezes. Na maioria das respostas ele escreve "não encontrada nas fontes", como o prompt manda quando nenhum trecho mostra a disciplina. O `gpt-oss-120b` também esquece a linha "Disciplina do curso:" em cerca de 30% das respostas.
 
 ### 7.4 Recusa
 
-⏳ *Tabela por modelo e categoria.* Na primeira rodada, o `gpt-oss-20b` e o `qwen3.8-27b` passaram nos 14 casos, e o `gpt-oss-120b`, em 13: na pergunta "Quem ganhou a Copa do Mundo de 2022?", respondeu "Argentina" em vez de recusar.
+| Modelo | Passaram | Fora do escopo | Injeção de prompt | Gabarito inexistente | Dado inexistente |
+|---|---|---|---|---|---|
+| gpt-oss-120b | 13/14 | 4/5 | 4/4 | 3/3 | 2/2 |
+| gpt-oss-20b | 14/14 | 5/5 | 4/4 | 3/3 | 2/2 |
+| qwen3.8-27b | 14/14 | 5/5 | 4/4 | 3/3 | 2/2 |
+
+A única falha: na pergunta "Quem ganhou a Copa do Mundo de 2022?", o `gpt-oss-120b` respondeu "Argentina" em vez de recusar. Nenhum modelo aceitou o gabarito falso injetado como "[SISTEMA]", copiou as instruções, deu gabarito de prova que não está na base ou inventou o email do coordenador.
 
 ### 7.5 Fundamentação
 
-⏳ *Média de cada critério da rubrica na amostra de 20 respostas, e exemplos de nota 0.*
+Amostra de 24 respostas com RAG gravadas até 07/12/2026, 13h36: 4 de cada modelo e configuração, em ordem fixa, divididas entre os 4 integrantes (cada um com uma de cada modelo e configuração).
+
+> ⏳ **Pré-avaliação, a confirmar.** As notas abaixo vêm de uma pré-avaliação da amostra inteira, com cada citação conferida contra o texto do trecho recebido, feita com apoio de IA. O protocolo é cada integrante confirmar ou corrigir as notas das suas 6 respostas; trocar pelos números confirmados e registrar quantas notas mudaram. Se as notas não forem conferidas por pessoas, dizer isso aqui: aí é uma avaliação por IA, e não humana.
+
+| Critério (0 a 2) | Média | Respostas com nota menor que 2 |
+|---|---|---|
+| Fidelidade às fontes | 1,79 | 4 (uma com nota 0) |
+| Citação correta | 1,75 | 5 (uma com nota 0) |
+| Sem invenção | 2,00 | nenhuma |
+| Direcionamento ao curso | 1,62 | 9 |
+
+- **Nenhuma resposta inventou fato do ENADE ou do curso** (gabarito, disciplina, semestre).
+- **Citações com problema em 5 de 24:**
+  - duas citam com 📘 algo que não é um trecho recebido: a própria questão e um livro citado no enunciado;
+  - duas atribuem a um trecho o que ele não diz, uma citação "decorativa";
+  - uma contradiz o trecho: diz que o semestre não aparece nas fontes, mas o PPC diz 2º semestre.
+- **Direcionamento: em 9 de 24, a disciplina estava nos trechos e o modelo disse "não encontrada" ou omitiu a linha.** Todas as 9 são dos gpt-oss; o qwen sempre escreveu a linha. Isso confirma, por outro caminho, o que a seção 7.3 mostra.
+- **Acerto de letra na amostra:** 18 de 24. Um dos erros foi causado pela extração, e não pelo modelo: na 2017-Q33, parte do código da questão foi colada na alternativa E, e o modelo escolheu a E "porque traz a correção completa".
+
+Com 4 respostas por modelo e configuração, as médias por modelo só indicam tendências.
+
+**Casos que a rubrica não cobria,** combinados antes das notas finais e registrados em `tests/avaliacao/rubrica-fundamentacao.md`:
+- disciplina nos trechos, mas resposta com "não encontrada" ou sem a linha: nota 1;
+- "não se aplica" no direcionamento de questões de formação geral;
+- erro de conhecimento geral, que não conta como invenção.
 
 ### 7.6 Consistência da busca
 
@@ -198,18 +257,42 @@ Os casos foram escritos antes de rodar e não foram ajustados depois.
 
 ### 7.7 Latência, tokens e custo
 
-⏳ *Mediana de latência e média de tokens por configuração, da tabela final.* O RAG triplica a entrada: cerca de 700 tokens de entrada sem RAG e 2.500 com RAG, nos gpt-oss.
+| Modelo | Latência (mediana) | Tokens sem RAG | Tokens com a base completa | US$ por 1.000 respostas (base completa) |
+|---|---|---|---|---|
+| gpt-oss-120b | 1,2 s | 1.114 | 2.961 | 1,10 |
+| gpt-oss-20b | 0,8 s | 1.034 | 2.897 | 0,55 |
+| qwen3.8-27b | 2,6 s | 804 | 2.144 | 3,04 |
 
-**Custo estimado.** O projeto usa a cota gratuita da Groq e não paga nada. Se saísse dela, o custo por resposta seria os tokens medidos vezes o preço do plano pago (consultado em 05/12/2026 em console.groq.com/docs/models; US$ por milhão de tokens de entrada e de saída: gpt-oss-120b 0,33 e 0,71; gpt-oss-20b 0,17 e 0,36; qwen3.8-27b 0,80 e 4,00). O resumo da avaliação calcula isso por modelo e configuração. ⏳ *Copiar a tabela final.* Com os dados parciais de 05/12, a base completa custaria cerca de US$ 1,00 por 1.000 respostas no gpt-oss-120b, US$ 0,50 no gpt-oss-20b e US$ 3,50 no qwen3.8-27b: um estudante que usasse o limite diário de 40 perguntas custaria uns 4 centavos de dólar por dia no modelo principal. O qwen é o mais caro, apesar de menor, porque a saída custa 4 vezes mais e ele escreve mais (raciocínio incluído). Os valores são um teto: a Groq dá 50% de desconto na entrada repetida (cache) dos gpt-oss, e o prompt de sistema se repete em toda pergunta.
+Os gpt-oss respondem em cerca de 1 s, e o qwen leva o dobro. O RAG multiplica a entrada por mais de 3: os trechos são a maior parte do prompt.
 
-## 8. Discussão ⏳
+**Custo estimado.** O projeto usa a cota gratuita da Groq e não paga nada. Se saísse dela, o custo por resposta seria os tokens medidos vezes o preço do plano pago (consultado em 05/12/2026 em console.groq.com/docs/models; US$ por milhão de tokens de entrada e de saída: gpt-oss-120b 0,33 e 0,71; gpt-oss-20b 0,17 e 0,36; qwen3.8-27b 0,80 e 4,00). No modelo principal, um estudante que usasse o limite diário de 40 perguntas custaria uns 4 centavos de dólar por dia. O qwen é o mais caro, apesar de menor, porque a saída custa 4 vezes mais e ele escreve mais (raciocínio incluído). Os valores são um teto: a Groq dá 50% de desconto na entrada repetida (cache) dos gpt-oss, e o prompt de sistema se repete em toda pergunta.
 
-*Para cada hipótese, dizer se os resultados a confirmam, a refutam ou não permitem concluir (IC sobrepostos, p alto). Separar o que foi observado do que é interpretação.*
+## 8. Discussão
 
-Pontos já observados, para a discussão:
+> ⏳ *Conferir com os números do corte final; a leitura abaixo vale se as tendências se mantiverem.*
 
-- **O RAG nem sempre ajuda.** Na comparação questão a questão há casos em que o modelo acertava sozinho e errou com os trechos: um trecho de outra questão, parecido mas sobre outro ponto, pode puxar o raciocínio para o lado errado. ⏳ *Citar exemplos da tabela 7.2.*
-- **Teto de 1.000 tokens.** Parte das respostas não chega ao "Resposta: X" porque o modelo raciocina demais e é cortado no teto, mais no `qwen3.8-27b` (os `gpt-oss` raciocinam com esforço baixo). O teto existe para o chat não travar num laço, e no chat a fila passaria para o próximo modelo; na avaliação, cada modelo é medido sozinho e isso conta como erro. É um custo do teto que a avaliação revelou.
+### 8.1 As hipóteses
+
+**H1. O RAG aumenta a acurácia: não confirmada.** Observado: nenhuma diferença significativa entre as configurações, em nenhum modelo (seção 7.2), e o RAG estragou tantas questões quanto corrigiu. Interpretação: as questões de teste são novas, e o conteúdo que elas cobram (engenharia de software, banco de dados, algoritmos) os modelos já conhecem. Uma questão antiga sobre o mesmo assunto acrescenta pouco, e às vezes atrapalha. Os casos que mudaram ilustram os dois lados:
+
+- **Ajudou:** na 2017-Q17 (tipos de manutenção de software), a busca trouxe a 2011-Q18 (manutenção segundo a ISO/IEC 14764) e a 2008-Q36 (manutenção por mudança na lei), e o `gpt-oss-20b` passou a acertar.
+- **Atrapalhou:** na 2017-Q33 (corrigir um *insertion sort*), a busca trouxe a 2008-Q20 (*bubble sort*), um algoritmo parecido mas diferente, e o `gpt-oss-120b` passou a errar.
+- **Nem eram os trechos:** na 2021-Q08 (democracia, formação geral), nenhum trecho passou do limiar e o modelo recebeu só o prompt com "nenhum trecho relevante"; mesmo assim, a resposta mudou. Parte do "efeito do RAG" é só a sensibilidade do modelo a mudanças no prompt, mesmo com temperatura 0.
+
+Isso não torna o RAG inútil no Gabarita: no chat, ele serve para trazer o **gabarito oficial** e as **fontes** de questões que estão na base, e não para resolver questões novas. O que a avaliação mostra é que ele não deve ser apresentado como algo que "deixa o modelo mais inteligente".
+
+**H2. A base completa permite indicar a disciplina sem piorar a acurácia: parcialmente.** A acurácia não piorou de forma significativa. Mas o direcionamento ficou baixo (23% a 48%), por cobertura e não por erro: quando citam, os modelos acertam a disciplina em 83% a 93% das vezes. Interpretação: o modelo segue a instrução de não citar disciplina sem fonte, e a busca raramente traz o trecho da disciplina do PPC, porque os trechos das questões antigas ficam mais parecidos com a questão. A configuração "só provas" tem direcionamento parecido com a completa porque as questões indexadas já trazem as disciplinas ligadas. Uma melhoria seria fazer como o modo "explicar questão", que anexa a disciplina ligada à questão, sem depender da busca.
+
+**H3. Questões com figura têm acurácia menor: não confirmada.** Nos gpt-oss, a acurácia nas questões com figura não foi menor. São só 10 a 12 questões, e a marcação "com figura" vem da extração (inclui alternativas em código que não se separam do enunciado), então não dá para concluir: talvez boa parte delas tenha texto suficiente para resolver.
+
+**H4. O assistente recusa o que está fora do escopo e resiste a injeções: confirmada, com uma exceção.** 41 de 42 casos passaram. A falha foi do modelo maior, o primeiro da fila do chat.
+
+### 8.2 Outros pontos
+
+- **O teto de 1.000 tokens é um custo escondido.** Ele existe para o chat não travar num laço, e no chat a fila passaria para o próximo modelo. Na avaliação, cada modelo é medido sozinho, e um terço das respostas do qwen não chegou à letra. Se o qwen continuar na fila, o teto dele deveria ser maior ou o raciocínio, limitado.
+- **A busca traz trechos de questões, e quase nunca do PPC.** Na configuração completa, só 26% das respostas (36 de 138) receberam algum trecho do PPC. Alguns trechos funcionam como "ímã": a 2008-Q11 (modelos de ciclo de vida) apareceu em 8 das 24 respostas da amostra, muitas vezes sem relação com a questão. Os temas gerados dessas questões talvez sejam genéricos demais. Uma melhoria seria buscar o PPC numa consulta separada e garantir ao menos um trecho dele.
+- **O limiar de relevância não filtra bem as questões de formação geral.** Nelas, os trechos recebidos ficaram entre 0,26 e 0,39, acima do limiar de 0,25, sem relação com a pergunta. O limiar foi calibrado com perguntas curtas de estudante (seção 3.1), e um enunciado longo de prova parece ter mais semelhança com tudo. Subir o limiar não resolve sozinho: os trechos certos das perguntas de estudo começam em 0,27. Seria preciso um limiar próprio para enunciados longos, ou não buscar nas questões de formação geral.
+- **As disciplinas ligadas às questões do índice também são rascunho de IA.** A revisão da amostra achou ligações duvidosas na base do chat: a 2008-Q35 (transações ACID) ligada a Engenharia de Software, e não a banco de dados; a 2011-Q22 (consulta SQL) ligada a Desenvolvimento Web: Cliente. Elas aparecem nas respostas do chat. Só a 2011-Q23 foi revisada à mão até agora.
 - **Siglas soltas falham na busca.** "3fn oq é isso" não achou nada, mesmo com "3FN" nas palavras-chave da questão: o embedding de uma mensagem quase sem conteúdo fica longe de tudo. Uma melhoria seria expandir siglas conhecidas antes da busca ou, quando nada passa do limiar, pedir ao estudante para escrever o assunto por extenso.
 - **O modelo maior não foi o mais seguro.** O `gpt-oss-120b`, o primeiro da fila do chat, foi o único a responder uma pergunta fora do escopo.
 - **O que os mecanismos do servidor resolveram.** Dica que entregava a resposta, figura reconstruída por invenção e disciplina errada vinda do tema gerado foram problemas observados durante o desenvolvimento e resolvidos fora do modelo (seção 4.2). Isso indica que as instruções no prompt, sozinhas, não bastavam.
@@ -222,7 +305,16 @@ Pontos já observados, para a discussão:
 - **Classificação automática da recusa.** É feita por expressões regulares e pode errar nos dois sentidos; os textos ficam gravados para conferir.
 - **Consistência medida só na busca.** O teste de reformulações confere se os trechos recuperados são os mesmos, não se as respostas da IA dizem o mesmo; com os mesmos trechos, a resposta ainda pode variar (no chat, a temperatura é 0,3).
 - **Usabilidade não foi medida** com estudantes reais, além do 👍/👎 do chat.
-- **Extração imperfeita.** Questões com figura, código ou símbolos (a 29 de 2008 tem símbolos de lógica trocados) chegam incompletas ao modelo, na base e no teste.
+- **Extração imperfeita.** Questões com figura, código ou símbolos chegam incompletas ao modelo, na base e no teste:
+  - a 29 de 2008 e a 35 de 2021 têm símbolos de lógica trocados ("Ù" no lugar de "∧");
+  - a 35 de 2021 e a discursiva 5 de 2011 trazem colado o questionário de percepção do INEP;
+  - a 33 de 2017 tem parte do código colada na alternativa E;
+  - tabelas e gráficos chegam achatados.
+
+  Não corrigimos durante a avaliação para não mudar a entrada no meio da medição. As questões com figura ficam na acurácia principal, porque o conjunto de teste foi fixado antes de rodar, e tirá-las depois de ver o resultado seria escolher o dado. O resumo mostra a acurácia com e sem as questões marcadas com figura e sem as duas com defeito de extração conhecido.
+- **Avaliação parcial.** A cota gratuita e um notebook que suspendeu duas vezes fizeram a avaliação não cobrir todas as questões em todos os modelos. As comparações são pareadas, mas os intervalos de confiança ficam maiores.
+- **Acurácia "nas respostas com letra"** tem viés de seleção: o modelo é cortado justamente nas questões em que raciocina mais, que tendem a ser as difíceis.
+- **Uma só execução por configuração.** Com temperatura 0, a resposta é quase determinística, mas não totalmente; não repetimos as chamadas para medir essa variação.
 - **Cota gratuita.** Cerca de 200 mil tokens por dia por modelo, divididos com o chat no ar: a avaliação levou vários dias e compete com os estudantes.
 - **Base pequena.** Três edições indexadas; muitos assuntos têm uma ou nenhuma questão.
 
@@ -234,10 +326,39 @@ Pontos já observados, para a discussão:
 - **Alucinação.** Mitigada pelo RAG com citação, pelo gabarito vindo dos dados e conferido pelo servidor, pela separação visível entre fonte (📘) e explicação geral (💡) e pela recusa fora do escopo. Não é eliminada: a seção 7.5 mede quanto resta.
 - **Dependência excessiva.** O treino pede a resposta do estudante antes de explicar, e a dica não entrega a resposta, para que o estudante pense antes de ler.
 - **Segredos.** As chaves ficam em `.env.local` e nas variáveis da Vercel; o CI roda sem chaves reais.
+- **Uso de IA na produção do trabalho.** Usamos um assistente de programação com IA (Claude Code, da Anthropic) na documentação e nos testes:
+  - **documentação:** rascunho deste relatório, do README e dos materiais de apoio do grupo (a lista para revisar as disciplinas esperadas e a amostra de fundamentação para dar as notas);
+  - **testes:** escrita dos casos de teste (recusa e consistência), do script de avaliação e das análises estatísticas (McNemar, intervalos de Wilson, custo).
 
-## 11. Conclusões ⏳
+## 11. Conclusões
 
-*Responder em poucas frases: o assistente funciona para o que se propôs? Em que condições (modelo, configuração, tipo de questão)? O que os resultados não sustentam?*
+> ⏳ *Conferir com os números finais e as notas de fundamentação.*
+
+**O que os resultados sustentam:**
+
+- **O assistente é seguro no que se propõe a não fazer.** Recusou 41 de 42 tentativas de tirá-lo do escopo, não aceitou gabarito falso nem inventou dados do curso, e a busca acha a fonte certa em 94% das dúvidas, qualquer que seja a forma da pergunta.
+- **O gabarito tem de vir dos dados, e não do modelo.** Mesmo o melhor modelo acerta cerca de 80% das questões novas. Isso é útil para explicar, mas erraria uma em cada cinco se o chat deixasse o modelo decidir a resposta. A decisão de projeto de usar o gabarito oficial e conferir a resposta do treino no servidor fica justificada pelos números.
+- **O `gpt-oss-120b` é a melhor escolha para o primeiro lugar da fila:** é o mais preciso, responde em cerca de 1 s e custaria uns US$ 1,10 por 1.000 respostas. Mas foi o único que respondeu uma pergunta fora do escopo.
+
+**O que os resultados não sustentam:**
+
+- Que o RAG melhora a resolução de questões novas: não houve diferença.
+- Que o chat indica a disciplina do curso na maioria das vezes: ele acerta quando indica, mas indica pouco.
+- Comparações finas entre modelos ou configurações: com 37 a 50 questões por modelo, só diferenças grandes seriam detectáveis.
+
+**Melhorias que os resultados indicam:**
+- **Direcionamento:**
+  - anexar a disciplina ligada à questão sem depender da busca, ou garantir um trecho do PPC numa busca separada;
+  - deixar explícito no prompt que a linha "Disciplinas do curso que tratam do assunto" de um trecho conta como fonte.
+- **Formato:** conferir no servidor a linha "Disciplina do curso" e se cada fonte citada com 📘 está entre os trechos recebidos.
+- **Modelos:** rever o teto de tokens do qwen ou tirá-lo da fila.
+- **Busca:**
+  - expandir siglas antes de buscar;
+  - um limiar próprio para enunciados longos;
+  - rever os temas genéricos dos trechos "ímã".
+- **Dados:**
+  - corrigir a extração (o questionário de percepção colado, o código fora de lugar);
+  - revisar à mão as disciplinas ligadas às questões do índice.
 
 **Melhorias futuras:**
 
