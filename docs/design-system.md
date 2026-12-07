@@ -10,20 +10,21 @@ Cores, raios, sombras e camadas das telas saem dos tokens de [`src/styles/variab
 
 ## Cores
 
-A paleta é a do Instituto Federal: verde **#2F9E41** e vermelho **#CD191E**, as cores da marca dos IFs. O verde oficial com texto branco dá só 3,45:1, abaixo dos 4,5:1 que o texto pede. Por isso ele fica no fundo do ícone do app (`--marca`) e nas bordas e ícones (`--primary-vivo`), onde basta 3:1. Texto, links e botões usam verdes mais escuros do mesmo tom. O vermelho passa (5,59:1) e é o dos erros e das ações de apagar.
+A paleta vem dos sites do IFSP: os verdes do cabeçalho do portal (**#0F7522**, **#09661A**) e da faixa de menu (**#00420C**), o verde da marca dos IFs (**#2F9E41**), o vermelho **#CD191E** e cinzas neutros (**#F8F8F8**, **#E8E7E7**). O tema escuro usa o grafite do menu do SUAP (**#141414**, **#1F1F1F**). O menu lateral do computador tem o degradê do cabeçalho do portal até a faixa de menu. O verde da marca com texto branco dá só 3,45:1, abaixo dos 4,5:1 que o texto pede. Por isso ele fica no fundo do ícone do app (`--marca`) e nas bordas e ícones (`--primary-vivo`), onde basta 3:1. Texto, links e botões usam os verdes do portal, mais escuros. O vermelho passa (5,59:1) e é o dos erros e das ações de apagar.
 
 | Token | Para quê |
 | --- | --- |
 | `--primary` | Texto e links verdes. Bordas e ícones usam `--primary-vivo`; como fundo, use `--primary-fill` |
 | `--primary-dark` | Títulos e texto sobre fundo verde-claro. Como fundo, use `--primary-dark-fill` |
 | `--primary-fill` / `--primary-dark-fill` | Verdes de **fundo** com texto branco por cima: botão principal, item ativo do menu, cabeçalho aberto de um `Bloco`. Branco sobre eles: 5,41:1 e 6,6:1 no claro (no escuro, o `--primary-dark-fill` fica `#0F4D1C`, 10:1) |
-| `--marca` | Verde oficial do IF, só atrás do ícone branco do app (Navbar, menu lateral). **Nunca em texto** nem atrás de texto |
+| `--marca` | Verde oficial do IF, só atrás do ícone branco do app (menu lateral). **Nunca em texto** nem atrás de texto |
 | `--primary-vivo` | Verde oficial do IF em **bordas e ícones** (botão secundário, sugestões, opção marcada, campo em foco, ícones de aviso e da página inicial, contador). 3:1 ou mais no branco, no `--bg` e nos fundos `--primary-tint`. No escuro, vira o verde claro do texto. **Nunca em texto** nem sobre o `--primary-tint-strong` |
+| `--lateral-fundo` / `--lateral-texto` / `--lateral-hover` / `--lateral-linha` | Menu lateral no computador: degradê verde do portal, texto a 85% de branco (4,69:1 no ponto mais claro), passar o mouse e divisória. O item ativo fica branco com texto `--primary`. No celular o menu vira a barra clara do rodapé e não usa estes tokens |
 | `--primary-tint-weak` / `--primary-tint` / `--primary-tint-strong` | Fundos verde-claros em transparência: dica, item marcado, passar o mouse |
 | `--primary-line` | Borda de aviso de sucesso e de item marcado |
 | `--primary-soft` | Fundo verde-claro opaco (ícone redondo, faixas) |
 | `--bg` / `--surface` / `--surface-muted` | Fundo da página / cartões / campos e opções de formulário |
-| `--surface-translucent` / `--surface-hover` | Topo translúcido da página inicial / passar o mouse num botão neutro |
+| `--surface-hover` | Passar o mouse num botão neutro |
 | `--border` / `--placeholder` | Bordas e divisórias / esboço da tela enquanto carrega |
 | `--text-primary` / `--text-secondary` | Texto principal (14:1) / texto de apoio (5,6:1 ou mais em todos os fundos) |
 | `--on-dark-muted` / `--on-dark-faint` / `--on-dark-subtle` / `--on-dark-accent` / `--on-dark-hover` | Texto e detalhes sobre o verde-escuro / fundo do botão claro ao passar o mouse |
@@ -38,7 +39,7 @@ Antes de usar um texto novo sobre um fundo novo, confira o contraste (4,5:1 para
 
 ## Tema escuro
 
-O botão de tema (`src/components/BotaoTema.jsx`) fica no topo das páginas públicas e na navegação do chat (com texto na barra lateral do computador, só o ícone na barra do rodapé do celular). Ele põe `data-tema="escuro"` no `<html>`, e `variables.css` troca o valor dos tokens. A escolha fica salva no navegador; sem escolha, vale o tema do aparelho. Um script no `<head>` (`src/lib/tema.js`) aplica o tema antes da página aparecer, para não piscar o claro. A impressão sai sempre no tema claro.
+O botão de tema (`src/components/BotaoTema.jsx`) fica na navegação (com texto na barra lateral do computador, só o ícone na barra do rodapé do celular). Ele põe `data-tema="escuro"` no `<html>`, e `variables.css` troca o valor dos tokens. A escolha fica salva no navegador; sem escolha, vale o tema do aparelho. Um script no `<head>` (`src/lib/tema.js`) aplica o tema antes da página aparecer, para não piscar o claro. A impressão sai sempre no tema claro.
 
 **A regra que faz o tema funcionar:** no escuro, `--primary` e `--primary-dark` viram verdes claros, para texto. Por isso, um fundo verde com texto branco por cima usa `--primary-fill` ou `--primary-dark-fill`, nunca `--primary` ou `--primary-dark`. Da mesma forma, um cartão usa `--surface`, e não `--white`: o `--white` é o branco fixo do texto sobre os fundos coloridos.
 

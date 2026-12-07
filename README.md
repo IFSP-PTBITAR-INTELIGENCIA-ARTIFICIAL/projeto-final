@@ -50,8 +50,9 @@ O módulo de avaliação está pronto (ver [Avaliação](#avaliação)): mede ac
 ```
 src/
   app/
-    (public)/               → página inicial e aviso de privacidade
-    (chat)/
+    (app)/                  → telas com o menu lateral
+      page.js                 página inicial
+      privacidade/            aviso de privacidade
       chatbot/                o chat
     api/
       llm/                    POST → identifica o visitante, aplica os limites de uso e orquestra o RAG

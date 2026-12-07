@@ -4,7 +4,7 @@ import { Moon, Sun } from "lucide-react";
 import Botao from "@/components/ui/Botao";
 import { aplicarTema, definirTema, temaAtual, temaInicial } from "@/lib/tema";
 
-// Botão de tema claro / escuro: no topo das páginas públicas e na navegação do chat (com texto na
+// Botão de tema claro / escuro, na navegação do app (com texto na
 // barra lateral do computador, só o ícone na barra do rodapé do celular).
 // O texto diz o tema para onde o botão leva ("Tema escuro" quando a tela está clara).
 // As outras props vão para o Botao (variante, tamanho, larguraTotal, apenasIcone...).
