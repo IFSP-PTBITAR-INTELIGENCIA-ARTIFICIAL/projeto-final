@@ -13,7 +13,7 @@ export default function ContadorPerguntas({ restantes, limite }) {
   const [aberta, setAberta] = useState(false);
   const usadas = Math.max(0, limite - restantes);
   const fracao = limite > 0 ? Math.min(1, usadas / limite) : 0;
-  const cor = restantes <= 5 ? "var(--erro)" : restantes <= 10 ? "var(--aviso-icone)" : "var(--primary)";
+  const cor = restantes <= 5 ? "var(--erro)" : restantes <= 10 ? "var(--aviso-icone)" : "var(--primary-vivo)";
 
   const resumo = restantes === 0
     ? "Limite de perguntas de hoje atingido"

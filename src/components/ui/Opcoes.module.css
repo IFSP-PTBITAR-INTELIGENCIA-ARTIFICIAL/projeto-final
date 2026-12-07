@@ -26,11 +26,11 @@
 }
 
 .opcao:hover {
-    border-color: var(--primary);
+    border-color: var(--primary-vivo);
 }
 
 .opcao[aria-pressed="true"] {
-    border-color: var(--primary);
+    border-color: var(--primary-vivo);
     background: var(--primary-fill);
     color: var(--white);
 }
@@ -51,7 +51,7 @@
     flex-shrink: 0;
     width: 18px;
     height: 18px;
-    accent-color: var(--primary);
+    accent-color: var(--primary-vivo);
 }
 
 .marcar:has(input:checked) {

@@ -46,7 +46,7 @@
 
 .ativo,
 .ativo:hover {
-    background: var(--primary-dark-fill);
+    background: var(--primary-fill);
     color: var(--white);
     font-weight: 600;
     box-shadow: var(--shadow-strong);

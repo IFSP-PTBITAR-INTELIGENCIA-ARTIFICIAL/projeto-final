@@ -9,16 +9,23 @@
    mesmo tom. */
 :root {
   /* --- Verde, a cor da marca ---
-     Contraste com texto branco (WCAG 1.4.3 pede 4,5:1): --primary 5,41:1, --primary-dark 10:1. */
+     Contraste com texto branco (WCAG 1.4.3 pede 4,5:1): --primary 5,41:1, --primary-dark 6,6:1.
+     O --primary é o verde mais claro que ainda passa sobre o --primary-tint-strong (4,52:1); o
+     --primary-dark fica só um passo abaixo, para a tela lembrar o verde do IF e não escurecer. */
   --primary: #1E7A2F;
-  --primary-dark: #0F4D1C;
+  --primary-dark: #1A6B2A;
   /* Verde oficial do IF, só atrás do ícone branco do app (3,45:1; ícone pede 3:1). Nunca em texto. */
   --marca: #2F9E41;
-  /* Verdes de FUNDO, com texto branco por cima (botão principal, item ativo do menu). No tema
-     claro são os mesmos verdes de cima; no escuro, --primary e --primary-dark viram verdes claros,
-     para texto e ícones, e estes continuam escuros para o branco seguir legível. */
+  /* O mesmo verde do IF em bordas e ícones, que não são texto: pedem 3:1 (WCAG 1.4.11). Dá 3,45:1
+     no branco, 3,29:1 no --bg e 3,03:1 ou mais nos fundos --primary-tint e --primary-tint-weak.
+     Não usar em texto nem sobre o --primary-tint-strong (2,88:1). */
+  --primary-vivo: #2F9E41;
+  /* Verdes de FUNDO, com texto branco por cima (botão principal, item ativo do menu, balão do
+     estudante). No tema claro são os mesmos verdes de cima; no escuro, --primary e --primary-dark
+     viram verdes claros, para texto e ícones, e estes continuam escuros para o branco seguir
+     legível. */
   --primary-fill: #1E7A2F;
-  --primary-dark-fill: #0F4D1C;
+  --primary-dark-fill: #1A6B2A; /* botão principal ao passar o mouse */
   /* Tons claros por transparência, para funcionar sobre o branco e sobre o fundo cinza. A base
      é o verde oficial do IF: com ela os tons saem mais vivos. --primary sobre o mais forte: 4,52:1. */
   --primary-tint-weak: rgba(47, 158, 65, 0.06);   /* fundo de dica e de destaque discreto */
@@ -118,7 +125,7 @@
    antes da página aparecer, conforme a escolha salva ou, sem escolha, o tema do aparelho. Só na
    tela: a impressão da conversa sai sempre no claro. Contraste conferido par a par (texto 13,9:1
    no cartão, texto de apoio 5,3:1 ou mais em todos os fundos, verde 8,3:1 no cartão e 6,6:1 no
-   verde-claro, branco sobre os verdes de fundo 5,41:1 e 10:1); o npm run acessibilidade confere
+   verde-claro, branco sobre os verdes de fundo 5,41:1 ou mais); o npm run acessibilidade confere
    também as telas no escuro. */
 @media screen {
   :root[data-tema="escuro"] {
@@ -126,6 +133,7 @@
 
     --primary: #6CCB7A;        /* texto, links, ícones e bordas verdes */
     --primary-dark: #B4E6BC;   /* títulos e texto sobre os fundos verde-claros */
+    --primary-vivo: #6CCB7A;   /* bordas e ícones: o mesmo verde claro do texto */
     --primary-dark-fill: #0F4D1C;
     --primary-tint-weak: rgba(108, 203, 122, 0.06);
     --primary-tint: rgba(108, 203, 122, 0.1);

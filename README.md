@@ -212,7 +212,8 @@ npm run avaliar -- --modelo openai/gpt-oss-120b --limite 6    # só as 6 primeir
 npm run avaliar -- --modelo openai/gpt-oss-120b --config completa
 npm run avaliar -- --modelo openai/gpt-oss-120b --recusa      # casos de recusa
 npm run avaliar -- --resumo                                   # refaz o resumo sem chamar a IA
-npm run avaliar -- --amostra 20                               # amostra para avaliar a fundamentação
+npm run avaliar -- --amostra 24                               # amostra para avaliar a fundamentação (.md e .html)
+npm run avaliar -- --amostra 24 --ate "2026-12-07 13:36:11"   # a amostra que o grupo avaliou (só respostas até esse horário)
 npm run avaliar -- --disciplinas-esperadas                    # lista para revisar o gabarito do direcionamento
 npm run consistencia                                          # busca com perguntas reformuladas (só Pinecone)
 ```
@@ -227,7 +228,7 @@ O que mede:
 | **Latência e tokens** | Tempo da resposta do modelo (a busca é medida à parte) e tokens de entrada e de saída. |
 | **Consistência da busca** | `npm run consistencia`: 18 dúvidas de `tests/avaliacao/casos-consistencia.json`, cada uma escrita de três jeitos (formal, informal e só palavras-chave). Mede se cada formulação traz um trecho que responde, se as três trazem o mesmo 1º trecho e quanto os trechos coincidem. Só usa o Pinecone, sem a cota da Groq; resultado em `docs/resultados/consistencia.md`. |
 | **Custo estimado** | Tokens medidos × preço do plano pago da Groq (`PRECOS` em `scripts/avaliar.mjs`, com a data da consulta), no resumo. |
-| **Fundamentação** | Revisão humana: `--amostra 20` sorteia respostas com RAG, com os trechos recebidos, para o grupo dar notas com `tests/avaliacao/rubrica-fundamentacao.md`. |
+| **Fundamentação** | Revisão humana: `--amostra 24` tira, em ordem fixa, 4 respostas com RAG de cada modelo e configuração, com a questão e o texto dos trechos recebidos, e divide entre 4 avaliadores (`--avaliadores`), cada um com uma de cada. O grupo dá as notas com `tests/avaliacao/rubrica-fundamentacao.md`. O `.html` da amostra imprime em PDF. |
 
 As três configurações: **sem-rag** (a questão sozinha), **provas** (trechos só das questões de 2008, 2011 e 2014) e **completa** (a base inteira, como no chat). As questões indexadas trazem as disciplinas ligadas (do tema gerado), então mesmo a configuração só com provas pode citar disciplinas do PPC.
 

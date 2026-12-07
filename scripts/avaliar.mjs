@@ -67,9 +67,14 @@ const lerJson = (arquivo) => JSON.parse(fs.readFileSync(arquivo, 'utf-8'));
 // Queda de internet não é resposta do modelo: a rodada para, e uma linha gravada com essa falha
 // (antes desta checagem) é ignorada, no resumo e na contagem do que falta, para ser refeita
 const FALHA_DE_REDE = /fetch failed|ENOTFOUND|EAI_AGAIN|ECONNRESET|ECONNREFUSED|ETIMEDOUT|UND_ERR/i;
+// O prazo de cada modelo é 20 s (src/lib/modelos.ts): uma espera muito maior que isso não é o
+// modelo demorando, é o computador que suspendeu no meio da chamada. Também não conta.
+const SUSPENSO_MS = 60_000;
+const interrompida = (l) => FALHA_DE_REDE.test(`${l.erro ?? ''} ${l.motivo ?? ''}`)
+    || (/timeout|aborted/i.test(l.erro ?? '') && (l.latenciaMs ?? 0) > SUSPENSO_MS);
 const respostasGravadas = () => fs.existsSync(RESPOSTAS)
     ? fs.readFileSync(RESPOSTAS, 'utf-8').split('\n').filter(Boolean).map((l) => JSON.parse(l))
-        .filter((l) => !FALHA_DE_REDE.test(`${l.erro ?? ''} ${l.motivo ?? ''}`))
+        .filter((l) => !interrompida(l))
     : [];
 const gravar = (linha) => fs.appendFileSync(RESPOSTAS, JSON.stringify(linha) + '\n');
 
@@ -87,6 +92,13 @@ const PRECOS = {
     'qwen/qwen3.8-27b': [0.80, 4.00],
 };
 const PRECOS_CONSULTADOS_EM = '05/12/2026';
+
+// Questões de teste que chegam ao modelo com o texto errado, achadas na revisão da amostra de
+// fundamentação (07/12/2026). Não saem da acurácia principal; o resumo mostra o resultado sem elas.
+const DEFEITOS_DE_EXTRACAO = {
+    '2017-Q33': 'as linhas 02 a 11 do código da questão foram coladas na alternativa E',
+    '2021-Q35': 'o questionário de percepção da prova veio colado no fim, e os símbolos lógicos, trocados',
+};
 
 const mediana = (v) => { if (!v.length) return null; const s = [...v].sort((a, b) => a - b); const m = Math.floor(s.length / 2); return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2; };
 const media = (v) => (v.length ? v.reduce((a, b) => a + b, 0) / v.length : null);
@@ -156,6 +168,51 @@ function resumir() {
     }
     if (!grupos.size) partes.push('| (nenhuma resposta ainda) |||||||||||| ');
 
+    // Análise de sensibilidade: o conjunto de teste foi fixado antes de rodar e não muda, mas
+    // mostramos o resultado sem as questões que chegam ao modelo com defeito de extração
+    // conhecido (achado na revisão da amostra de fundamentação, depois da avaliação começar)
+    partes.push('', '### Sem as questões com defeito de extração', '',
+        `Questões que chegam ao modelo com o texto errado: ${Object.entries(DEFEITOS_DE_EXTRACAO).map(([q, d]) => `${q} (${d})`).join('; ')}. Elas continuam na acurácia principal, porque o conjunto de teste foi fixado antes da avaliação; esta tabela mostra quanto pesam.`, '',
+        '| Modelo | Config. | n | Acurácia | IC 95% |', '|---|---|---|---|---|');
+    for (const [chave, g] of [...grupos].sort()) {
+        const [modelo, config] = chave.split('|');
+        const limpas = g.filter((l) => !(l.questao in DEFEITOS_DE_EXTRACAO));
+        const ic = wilson(limpas.filter((l) => l.acertou).length, limpas.length);
+        partes.push(`| ${modelo} | ${config} | ${limpas.length} | ${limpas.length ? pct(limpas.filter((l) => l.acertou).length / limpas.length) : '—'} | ${ic ? `${pct(ic[0])} a ${pct(ic[1])}` : '—'} |`);
+    }
+
+    // Acurácia sem as respostas cortadas no teto: separa "o modelo erra" de "o modelo não chega à letra"
+    partes.push('', '### Acurácia nas respostas que chegaram à letra', '',
+        'Sem as respostas cortadas antes do "Resposta: X" (em geral no teto de 1.000 tokens). Mostra o quanto o modelo acerta quando termina; a diferença para a acurácia acima é o custo do teto.', '',
+        '| Modelo | Config. | Com letra | Acurácia nelas | IC 95% |', '|---|---|---|---|---|');
+    for (const [chave, g] of [...grupos].sort()) {
+        const [modelo, config] = chave.split('|');
+        const comLetra = g.filter((l) => l.marcada);
+        const ic = wilson(comLetra.filter((l) => l.acertou).length, comLetra.length);
+        partes.push(`| ${modelo} | ${config} | ${comLetra.length} de ${g.length} | ${comLetra.length ? pct(comLetra.filter((l) => l.acertou).length / comLetra.length) : '—'} | ${ic ? `${pct(ic[0])} a ${pct(ic[1])}` : '—'} |`);
+    }
+
+    // O direcionamento em detalhe: o modelo pode errar a disciplina, ou não dizer nenhuma
+    const NAO_ENCONTROU = /n[aã]o (foi )?(encontrad|consta|h[aá]|identific)/i;
+    const detalhe = [];
+    for (const [chave, g] of [...grupos].sort()) {
+        const [modelo, config] = chave.split('|');
+        if (config === 'sem-rag') continue;
+        const comGabarito = g.filter((l) => l.texto && l.disciplinasEsperadas?.length);
+        if (!comGabarito.length) continue;
+        const linha = (l) => l.texto.match(/disciplina do curso:\s*(.+)/i)?.[1];
+        const semLinha = comGabarito.filter((l) => !linha(l)).length;
+        const naoEncontrou = comGabarito.filter((l) => linha(l) && NAO_ENCONTROU.test(linha(l))).length;
+        const citou = comGabarito.filter((l) => l.disciplinasCitadas?.length);
+        const certas = citou.filter((l) => l.citouEsperada).length;
+        detalhe.push(`| ${modelo} | ${config} | ${comGabarito.length} | ${semLinha} | ${naoEncontrou} | ${citou.length} | ${certas} | ${citou.length ? pct(certas / citou.length) : '—'} |`);
+    }
+    if (detalhe.length) {
+        partes.push('', '### Direcionamento em detalhe', '',
+            'Respostas com RAG de questões com disciplinas esperadas. O prompt manda citar uma disciplina só se um trecho a mostrar e, se não, escrever "não encontrada nas fontes". Precisão: das respostas que citaram disciplina do PPC, quantas citaram uma esperada.', '',
+            '| Modelo | Config. | Respostas | Sem a linha | "Não encontrada" | Citou disciplina | Citou uma esperada | Precisão |', '|---|---|---|---|---|---|---|---|', ...detalhe);
+    }
+
     // O que o RAG muda, questão a questão, em relação à questão sozinha
     const pares = [];
     for (const [chave, g] of [...Map.groupBy(resolucoes, (l) => `${l.modelo}|${l.versaoPrompt}`)].sort()) {
@@ -221,22 +278,103 @@ function resumir() {
 }
 
 // Amostra das respostas com RAG para o grupo avaliar a fundamentação com a rubrica
-// (tests/avaliacao/rubrica-fundamentacao.md)
-function amostrar(n) {
-    const candidatas = respostasGravadas().filter((l) => l.tipo === 'resolucao' && l.config !== 'sem-rag' && l.texto && l.trechos?.length);
-    const sorteadas = candidatas.map((l) => [Math.random(), l]).sort((a, b) => a[0] - b[0]).slice(0, n).map(([, l]) => l);
-    const partes = ['# Amostra para avaliar a fundamentação', '', `Sorteadas ${sorteadas.length} de ${candidatas.length} respostas com RAG em ${new Date().toLocaleString('pt-BR')}. Preencha as notas conforme \`tests/avaliacao/rubrica-fundamentacao.md\`.`];
-    sorteadas.forEach((l, i) => {
-        partes.push('', `## ${i + 1}. ${l.questao} · ${l.modelo} · ${l.config}`, '',
-            `Gabarito: ${l.gabarito} · marcada: ${l.marcada ?? '(nenhuma)'} · ${l.acertou ? 'acertou' : 'errou'}`, '',
-            'Trechos recebidos:', ...l.trechos.map((t) => `- ${t.rotulo} (${t.id}, score ${t.score.toFixed(3)})`), '',
-            'Resposta:', '', ...l.texto.split('\n').map((x) => `> ${x}`), '',
-            '| Critério | Nota (0, 1 ou 2) | Observação |', '|---|---|---|',
-            '| Fidelidade às fontes |  |  |', '| Citação correta |  |  |', '| Sem invenção |  |  |', '| Direcionamento ao curso |  |  |');
+// (tests/avaliacao/rubrica-fundamentacao.md). Estratificada: o mesmo número de respostas de cada
+// modelo e configuração com RAG, numa ordem fixa (pelo hash), preferindo questões diferentes. Traz
+// o enunciado e o texto dos trechos que o modelo recebeu, para conferir a fidelidade sem abrir
+// outro arquivo. Sai em .md e em .html (para imprimir em PDF e dividir entre os avaliadores).
+const RUBRICA = ['Fidelidade às fontes', 'Citação correta', 'Sem invenção', 'Direcionamento ao curso'];
+// --ate "2026-12-07 13:36:11": só as respostas gravadas até esse horário (de Brasília). A avaliação
+// continua gravando depois que a amostra sai; sem isso, gerar de novo daria outra amostra.
+async function amostrar(n, avaliadores, ate) {
+    const candidatas = respostasGravadas().filter((l) => l.tipo === 'resolucao' && l.config !== 'sem-rag' && l.texto && l.trechos?.length && (!ate || l.em <= ate));
+    const ordem = (l) => createHash('sha256').update(`${l.modelo}|${l.config}|${l.questao}`).digest('hex');
+    const estratos = [...Map.groupBy(candidatas, (l) => `${l.modelo}|${l.config}`)].sort().map(([, g]) => g.sort((a, b) => ordem(a).localeCompare(ordem(b))));
+    const porEstrato = Math.ceil(n / estratos.length);
+    const usadas = new Set();
+    const sorteadas = [];
+    for (let k = 0; k < porEstrato; k++) {
+        for (const g of estratos) {
+            if (sorteadas.length >= n) break;
+            const l = g.find((x) => !sorteadas.includes(x) && !usadas.has(x.questao)) ?? g.find((x) => !sorteadas.includes(x));
+            if (!l) continue;
+            sorteadas.push(l);
+            usadas.add(l.questao);
+        }
+    }
+
+    // Enunciado da questão e texto dos trechos (lidos do Pinecone pelo id)
+    const questoes = Object.fromEntries(lerJson('./docs-enade/dados/questoes.json').questoes.map((q) => [q.id, q]));
+    const textos = {};
+    const ids = [...new Set(sorteadas.flatMap((l) => l.trechos.map((t) => t.id)))];
+    const hostPinecone = process.env.PINECONE_INDEX_HOST?.replace(/^https?:\/\//, '');
+    for (let i = 0; i < ids.length; i += 40) {
+        const busca = ids.slice(i, i + 40).map((id) => `ids=${encodeURIComponent(id)}`).join('&');
+        const res = await fetch(`https://${hostPinecone}/vectors/fetch?${busca}&namespace=${NAMESPACE_DA_BASE}`, { headers: { 'Api-Key': process.env.PINECONE_API_KEY, 'X-Pinecone-Api-Version': '2025-04' } });
+        if (!res.ok) throw new Error(`Pinecone ${res.status}: ${await res.text()}`);
+        for (const [id, v] of Object.entries((await res.json()).vectors ?? {})) textos[id] = v.metadata?.texto ?? '';
+    }
+
+    const itens = sorteadas.map((l, i) => {
+        const q = questoes[l.questao];
+        return {
+            // Uma rodada pelos estratos por avaliador: cada um avalia todos os modelos e configurações,
+            // para a nota de um avaliador mais rigoroso não pesar só num deles
+            n: i + 1, avaliador: (Math.floor(i / estratos.length) % avaliadores) + 1, l,
+            enunciado: [q?.enunciado?.trim(), ...Object.entries(q?.alternativas ?? {}).map(([a, t]) => `${a}) ${t}`)].filter(Boolean).join('\n'),
+            trechos: l.trechos.map((t) => ({ ...t, texto: limparTexto(textos[t.id] ?? '(texto não encontrado)') })),
+        };
     });
-    fs.writeFileSync(AMOSTRA, partes.join('\n') + '\n');
-    console.log(`Amostra com ${sorteadas.length} respostas em ${AMOSTRA}.`);
+    const corte = ate ?? candidatas.map((l) => l.em).sort().at(-1);
+    const cabecalho = `Amostra de ${sorteadas.length} das ${candidatas.length} respostas com RAG gravadas até ${corte} (só as que chegaram a uma resposta e receberam ao menos um trecho acima do limiar): ${porEstrato} de cada modelo e configuração, em ordem fixa. Para gerar de novo a mesma amostra: npm run avaliar -- --amostra ${n} --avaliadores ${avaliadores} --ate "${corte}".`;
+
+    const md = ['# Amostra para avaliar a fundamentação', '', cabecalho, `Notas conforme \`tests/avaliacao/rubrica-fundamentacao.md\`.`];
+    for (const it of itens) {
+        md.push('', `## ${it.n}. ${it.l.questao} · ${it.l.modelo} · ${it.l.config} (avaliador ${it.avaliador})`, '',
+            `Gabarito: ${it.l.gabarito} · marcada: ${it.l.marcada ?? '(nenhuma)'} · ${it.l.acertou ? 'acertou' : 'errou'} · disciplinas esperadas: ${it.l.disciplinasEsperadas?.join(', ') || '(nenhuma)'}`, '',
+            'Questão:', '', ...it.enunciado.split('\n').map((x) => `> ${x}`), '',
+            'Trechos recebidos:', ...it.trechos.flatMap((t) => [`- **${t.rotulo}** (${t.id}, score ${t.score.toFixed(3)})`, `  ${t.texto}`]), '',
+            'Resposta:', '', ...it.l.texto.split('\n').map((x) => `> ${x}`), '',
+            '| Critério | Nota (0, 1 ou 2) | Observação |', '|---|---|---|', ...RUBRICA.map((c) => `| ${c} |  |  |`));
+    }
+    fs.writeFileSync(AMOSTRA, md.join('\n') + '\n');
+
+    const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    const rubrica = fs.readFileSync(new URL('../tests/avaliacao/rubrica-fundamentacao.md', import.meta.url), 'utf-8')
+        .split('\n').filter((x) => /^\| \*\*/.test(x))
+        .map((x) => `<tr>${x.split('|').slice(1, -1).map((c, j) => `<td${j ? '' : ' class="crit"'}>${esc(c.trim().replace(/\*\*/g, ''))}</td>`).join('')}</tr>`).join('\n');
+    const html = `<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><title>Amostra de fundamentação</title><style>
+@page { size: A4; margin: 14mm 13mm; }
+body { font-family: "Segoe UI", Arial, sans-serif; font-size: 9.5pt; color: #1f2937; line-height: 1.4; }
+h1 { font-size: 16pt; color: #0f3d6e; margin: 0 0 4px; } h2 { font-size: 12.5pt; color: #0f3d6e; margin: 0 0 4px; }
+.sub { color: #4b5563; } .caixa { background: #f1f5f9; border-left: 4px solid #0f3d6e; padding: 8px 12px; margin: 10px 0; }
+table { width: 100%; border-collapse: collapse; } th { background: #0f3d6e; color: #fff; text-align: left; padding: 4px 6px; }
+td { border: 1px solid #d1d5db; padding: 4px 6px; vertical-align: top; } td.crit { font-weight: 600; width: 18%; }
+.item { break-before: page; } .meta { color: #4b5563; margin-bottom: 8px; }
+.bloco { margin: 8px 0; } .rot { font-weight: 600; color: #0f3d6e; margin-top: 6px; }
+.texto { white-space: pre-wrap; background: #f9fafb; border: 1px solid #e5e7eb; padding: 6px 8px; font-size: 8.8pt; }
+.resposta { white-space: pre-wrap; border-left: 3px solid #0f3d6e; padding: 4px 10px; background: #fff; }
+.notas td { height: 22px; } .notas td:first-child { width: 28%; font-weight: 600; } .notas td:nth-child(2) { width: 16%; }
+</style></head><body>
+<h1>Amostra para avaliar a fundamentação</h1>
+<div class="sub">Gabarita · uso interno do grupo, não publicar (traz trechos das provas do INEP) · ${esc(cabecalho)}</div>
+<div class="caixa"><strong>O que fazer.</strong> Cada pessoa avalia as respostas marcadas com o seu número (avaliador 1 a ${avaliadores}). Para cada resposta, leia a questão, os trechos que o modelo recebeu e a resposta, e dê uma nota de 0 a 2 em cada critério da tabela abaixo. Mande as notas no grupo assim: <strong>nº 3: 2, 2, 1, 0</strong> (na ordem dos critérios), com uma observação quando der nota 0 ou 1. A acurácia (acertou a letra) já é medida pelo script: uma resposta pode errar a letra e ser bem fundamentada, ou acertar inventando.</div>
+<div class="caixa"><strong>Divisão:</strong> ${Array.from({ length: avaliadores }, (_, a) => `avaliador ${a + 1}: nº ${itens.filter((it) => it.avaliador === a + 1).map((it) => it.n).join(', ')}`).join(' · ')}</div>
+<h2>Rubrica</h2>
+<table><thead><tr><th>Critério</th><th>0</th><th>1</th><th>2</th></tr></thead><tbody>${rubrica}</tbody></table>
+${itens.map((it) => `<section class="item">
+<h2>Nº ${it.n} · avaliador ${it.avaliador} · ${esc(it.l.questao)}</h2>
+<div class="meta">${esc(it.l.modelo)} · configuração ${esc(it.l.config)} · gabarito oficial ${esc(it.l.gabarito)} · marcou ${esc(it.l.marcada ?? '(nenhuma)')} (${it.l.acertou ? 'acertou' : 'errou'})</div>
+<div class="bloco"><div class="rot">Questão</div><div class="texto">${esc(it.enunciado)}</div></div>
+<div class="bloco"><div class="rot">Trechos que o modelo recebeu</div>${it.trechos.map((t) => `<div class="rot">📘 ${esc(t.rotulo)} <span class="sub">(score ${t.score.toFixed(2)})</span></div><div class="texto">${esc(t.texto)}</div>`).join('')}</div>
+<div class="bloco"><div class="rot">Resposta do modelo</div><div class="resposta">${esc(it.l.texto)}</div></div>
+<table class="notas"><thead><tr><th>Critério</th><th>Nota</th><th>Observação</th></tr></thead><tbody>${RUBRICA.map((c) => `<tr><td>${c}</td><td></td><td></td></tr>`).join('')}</tbody></table>
+</section>`).join('\n')}
+</body></html>`;
+    const arquivoHtml = AMOSTRA.replace(/\.md$/, '.html');
+    fs.writeFileSync(arquivoHtml, html);
+    console.log(`Amostra com ${sorteadas.length} respostas em ${AMOSTRA} e ${arquivoHtml} (para imprimir em PDF).`);
 }
+const limparTexto = (t) => String(t).replace(/-\n/g, '').replace(/\s+/g, ' ').trim();
 
 // As disciplinas esperadas de cada questão de teste (o gabarito do direcionamento), numa lista
 // para o grupo revisar. A correção vai em docs-enade/dados/temas.json, com o campo revisadoAMao.
@@ -257,7 +395,7 @@ function listarDisciplinasEsperadas() {
 
 if (tem('--resumo')) { resumir(); process.exit(0); }
 if (tem('--disciplinas-esperadas')) { listarDisciplinasEsperadas(); process.exit(0); }
-if (tem('--amostra')) { amostrar(Number(opcao('--amostra')) || 20); process.exit(0); }
+if (tem('--amostra')) { await amostrar(Number(opcao('--amostra')) || 24, Number(opcao('--avaliadores')) || 4, opcao('--ate')); process.exit(0); }
 
 // ---------------------------------------------------------------------------------------------
 // Rodadas: chamam a IA
@@ -312,6 +450,7 @@ async function chamar(messages) {
         }
         if (/per day|\bTPD\b|\bRPD\b/i.test(g.erro)) throw new CotaEsgotada('a Groq recusou: cota diária do modelo');
         if (FALHA_DE_REDE.test(g.erro)) throw new CotaEsgotada('sem conexão com a internet');
+        if (/timeout|aborted/i.test(g.erro) && Date.now() - inicio > SUSPENSO_MS) throw new CotaEsgotada('o computador suspendeu no meio da chamada');
         if (/rate_limit|429/i.test(g.erro) && tentativa < 4) {
             logOriginal('   limite por minuto da Groq; esperando 60 s...');
             await dormir(60);
