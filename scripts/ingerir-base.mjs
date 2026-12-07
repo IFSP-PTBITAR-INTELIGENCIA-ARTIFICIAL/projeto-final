@@ -4,6 +4,9 @@
 //   npm run ingerir -- --gravar     → gera os embeddings e grava
 //   npm run ingerir -- --gravar --namespace teste-x   → grava em outro namespace, para testar
 //                                                       uma mudança sem tocar na base em uso
+//   npm run ingerir -- --gravar --tipo guia          → grava (e limpa) só os trechos de um tipo
+//                                                       (questao, disciplina, ppc, portaria, guia),
+//                                                       sem gerar de novo os vetores dos outros
 //
 // Entram na base, cada um com um rótulo que diz de onde veio ("ENADE 2014, questão 12"):
 //   1. As questões das edições do índice (2008, 2011, 2014), uma por trecho, com as alternativas e
@@ -20,8 +23,12 @@
 //      de pessoas, que não ajudam a estudar) e as listas de legislação e referências.
 //   4. A Portaria INEP nº 169/2026, com as diretrizes da prova de ADS a partir de 2026, um
 //      artigo por trecho (os curtos se juntam).
+//   5. O guia orientativo do IFSP para os concluintes do ENADE 2026 (datas, questionário, dia da
+//      prova, dispensa), recebido do professor, um trecho por assunto. A avaliação não o
+//      usa (scripts/avaliar.mjs): ele entrou depois de a avaliação começar.
 //
-// Cada trecho tem um id fixo (questao-2014-Q12, disciplina-PTBEDDA, ppc-012, portaria-169-03).
+// Cada trecho tem um id fixo (questao-2014-Q12, disciplina-PTBEDDA, ppc-012, portaria-169-03,
+// guia-enade-2026-02).
 // Gravar de novo sobrescreve; ids deste script que não saem mais (uma questão que deixou de ser
 // extraída, um trecho a menos do PPC) são apagados no fim. Ids de outros formatos no namespace
 // não são tocados, e o índice tem outros namespaces (o do CultivAI) que este script nunca lê.
@@ -37,10 +44,12 @@ const args = process.argv.slice(2);
 const opcao = (nome) => { const i = args.indexOf(nome); return i >= 0 ? args[i + 1] : undefined; };
 const GRAVAR = args.includes('--gravar');
 const NAMESPACE = opcao('--namespace') || NAMESPACE_DA_BASE;
+const SO_O_TIPO = opcao('--tipo');
 const PASTA = './docs-enade';
 
 const ARQUIVO_DO_PPC = 'PPC - PLANO PEDAGÓGICO DE CURSO.pdf';
 const ARQUIVO_DA_PORTARIA = 'Portaria-inep-169-2026-04-14.pdf';
+const ARQUIVO_DO_GUIA = 'Guia-Enade-2026-concluintes-IFSP.pdf';
 
 // Páginas do PPC (do PDF) que entram como texto corrido. As que faltam: 1 e 3 a 5 (capa e
 // sumário), 33 e 34 (matriz curricular em imagem), 88 a 95 (equipe de trabalho), 103 a 187
@@ -51,7 +60,7 @@ const PAGINAS_DO_PPC = [[2, 2], [6, 32], [35, 87], [96, 102], [188, 188]];
 const TAMANHO_DO_TRECHO = 1200;
 
 // Prefixos dos ids gravados por este script: só eles são apagados quando sobram.
-const PREFIXOS = ['questao-', 'disciplina-', 'ppc-', 'portaria-'];
+const PREFIXOS = ['questao-', 'disciplina-', 'ppc-', 'portaria-', 'guia-'];
 
 // ---------------------------------------------------------------- trechos
 
@@ -186,6 +195,63 @@ async function trechosDaPortaria() {
     }));
 }
 
+// O quadro de prazos da página 3 do guia é uma imagem e não sai na extração de texto: vai
+// transcrito aqui, como está no PDF.
+const QUADRO_DO_GUIA = 'Cronograma para solicitação de atendimento especializado e tratamento pelo nome social: '
+    + 'solicitação de atendimento especializado e tratamento pelo nome social, pelo estudante, de 01/06 a 24/07/2026; '
+    + 'resultado da solicitação de atendimento especializado, pelo Inep, em 31/07/2026; '
+    + 'recurso da solicitação de atendimento especializado, pelo estudante, de 03 a 07/08/2026; '
+    + 'resultado do recurso, pelo Inep, em 14/08/2026; '
+    + 'preenchimento do Questionário do Estudante, pelo estudante concluinte, de 01/06 a 29/11/2026.';
+
+// Um trecho por assunto do guia, e não por tamanho: com trechos de 1.200 caracteres, a data da
+// prova ficava junto de outros assuntos e "quando é o ENADE?" trazia a definição do exame. Cada
+// assunto começa no texto indicado, na ordem do PDF.
+const SECOES_DO_GUIA = [
+    ['O que é o ENADE, se é obrigatório e quem faz a inscrição', 'O que é ENADE?'],
+    ['Quem deve fazer o ENADE (ingressantes e concluintes)', 'Quais alunos devem realizar o Enade?'],
+    ['Etapas obrigatórias e Questionário do Estudante: até quando responder e como acessar', 'Quais são as etapas obrigatórias do Enade?'],
+    ['Prazos do atendimento especializado e do nome social', QUADRO_DO_GUIA.slice(0, 40)],
+    ['Como é a prova do ENADE: quantas questões e o que avalia', 'Avaliação Teórica: Como funciona?'],
+    ['Quando é a prova do ENADE 2026: data, horário, local e o que levar', '➡Data, horário de duração da prova'],
+    ['O que fazer no dia da prova e como registrar a presença', '⚠ Importante: a ausência na prova'],
+    ['Faltei à prova do ENADE: como pedir dispensa', 'O que fazer se faltar à prova'],
+    ['Check-list do ENADE 2026 e links oficiais', 'Check-list rápido do Enade 2026'],
+];
+
+async function trechosDoGuia() {
+    const arquivo = path.join(PASTA, ARQUIVO_DO_GUIA);
+    if (!fs.existsSync(arquivo)) {
+        console.warn(`⚠️  ${arquivo} não encontrado: o guia do ENADE 2026 fica de fora.`);
+        return [];
+    }
+    const { text } = await extractText(new Uint8Array(fs.readFileSync(arquivo)));
+    const paginas = (Array.isArray(text) ? text : [text]).map((p) => String(p).replace(/\s+/g, ' ').replace(/_{5,}/g, ' ').trim());
+    // O título da página 3 é o do quadro em imagem: o quadro transcrito entra no lugar dele
+    paginas[2] = `${QUADRO_DO_GUIA} ${paginas[2].replace(/^Cronograma para solicitação de atendimento especializado e tratamento pelo nome social:\s*/, '')}`;
+    // O texto inteiro, com o começo de cada página guardado para saber a página de cada assunto
+    let corrido = '';
+    const inicioDaPagina = paginas.map((p) => { const i = corrido.length; corrido += `${p} `; return i; });
+    const paginaEm = (pos) => inicioDaPagina.findLastIndex((i) => i <= pos) + 1;
+    let desde = 0;
+    const inicios = SECOES_DO_GUIA.map(([titulo, comeco]) => {
+        const pos = corrido.indexOf(comeco, desde);
+        if (pos < 0) throw new Error(`guia: não achei o começo de "${titulo}" ("${comeco}"). O PDF mudou?`);
+        desde = pos + 1;
+        return pos;
+    });
+    const rotulo = 'Guia orientativo do IFSP para os estudantes concluintes, ENADE 2026';
+    return SECOES_DO_GUIA.map(([titulo], i) => {
+        const pagina = paginaEm(inicios[i]);
+        const texto = corrido.slice(inicios[i], inicios[i + 1] ?? corrido.length).replace(/^➡/, '').trim();
+        return {
+            id: `guia-enade-2026-${String(i + 1).padStart(2, '0')}`,
+            texto: `${rotulo}, p. ${pagina}. ${titulo}:\n${texto}`,
+            metadata: { tipo: 'guia', fonte: ARQUIVO_DO_GUIA, pagina, rotulo },
+        };
+    });
+}
+
 // Frases: termina em . ! ? seguido de espaço e de maiúscula, número ou aspas
 function emFrases(texto) {
     return texto.split(/(?<=[.!?]["')\]]?)\s+(?=["'(\[]?[A-ZÁÉÍÓÚÂÊÔÃÕÇ0-9])/).map((f) => f.trim()).filter(Boolean);
@@ -255,6 +321,7 @@ const trechos = [
     ...trechosDasDisciplinas(),
     ...trechosDoPpc(),
     ...(await trechosDaPortaria()),
+    ...(await trechosDoGuia()),
 ];
 
 const porTipo = Map.groupBy(trechos, (t) => t.metadata.tipo);
@@ -288,12 +355,20 @@ if (!host || !apiKey) {
     process.exit(1);
 }
 
-console.log('\nGerando os embeddings...');
-const vetores = await gerarEmbeddings(trechos.map((t) => t.texto), { tipo: 'passage', apiKey, tentativas: 5 });
+// Com --tipo, só os trechos daquele tipo são gravados, e só os ids daquele tipo podem ser apagados
+const aGravar = SO_O_TIPO ? trechos.filter((t) => t.metadata.tipo === SO_O_TIPO) : trechos;
+if (!aGravar.length) {
+    console.error(`❌ nenhum trecho do tipo "${SO_O_TIPO}". Tipos: ${[...porTipo.keys()].join(', ')}`);
+    process.exit(1);
+}
+const prefixos = SO_O_TIPO ? [...new Set(aGravar.map((t) => t.id.replace(/[^-]+$/, '')))] : PREFIXOS;
+
+console.log(`\nGerando os embeddings${SO_O_TIPO ? ` (só "${SO_O_TIPO}")` : ''}...`);
+const vetores = await gerarEmbeddings(aGravar.map((t) => t.texto), { tipo: 'passage', apiKey, tentativas: 5 });
 
 console.log('Gravando...');
-for (let i = 0; i < trechos.length; i += 100) {
-    const lote = trechos.slice(i, i + 100).map((t, j) => ({
+for (let i = 0; i < aGravar.length; i += 100) {
+    const lote = aGravar.slice(i, i + 100).map((t, j) => ({
         id: t.id,
         values: vetores[i + j],
         metadata: { ...t.metadata, texto: t.texto },
@@ -301,11 +376,11 @@ for (let i = 0; i < trechos.length; i += 100) {
     await pinecone('/vectors/upsert', { vectors: lote, namespace: NAMESPACE });
 }
 
-const novos = new Set(trechos.map((t) => t.id));
-const sobrando = (await idsGravados()).filter((id) => PREFIXOS.some((p) => id.startsWith(p)) && !novos.has(id));
+const novos = new Set(aGravar.map((t) => t.id));
+const sobrando = (await idsGravados()).filter((id) => prefixos.some((p) => id.startsWith(p)) && !novos.has(id));
 for (let i = 0; i < sobrando.length; i += 1000) {
     await pinecone('/vectors/delete', { ids: sobrando.slice(i, i + 1000), namespace: NAMESPACE });
 }
 
-console.log(`\n✅ ${trechos.length} trechos gravados em "${NAMESPACE}".${sobrando.length ? ` ${sobrando.length} trecho(s) antigo(s) apagado(s).` : ''}`);
+console.log(`\n✅ ${aGravar.length} trechos gravados em "${NAMESPACE}".${sobrando.length ? ` ${sobrando.length} trecho(s) antigo(s) apagado(s).` : ''}`);
 console.log('A contagem do índice no painel do Pinecone leva alguns segundos para atualizar.');

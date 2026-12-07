@@ -71,9 +71,12 @@ A arquitetura técnica foi reaproveitada do CultivAI, projeto de extensão do me
 | Disciplinas do PPC, uma por trecho, e a matriz curricular | 41 | PPC de ADS do câmpus (2023) |
 | Resto do PPC (perfil do egresso, objetivos, estágio...) | 166 | PPC |
 | Diretrizes da prova de ADS | 6 | Portaria INEP nº 169/2026 |
-| **Total** | **333** | |
+| Datas e regras do ENADE 2026 (questionário, dia da prova, dispensa), um trecho por assunto | 9 | Guia orientativo do IFSP para os concluintes, recebido do professor |
+| **Total** | **342** | |
 
 **As edições de 2017 e 2021 ficam fora da base de propósito:** são o conjunto de teste da avaliação (seção 6).
+
+**O guia do ENADE 2026 entrou depois de a avaliação começar** (07/12/2026), porque o chat não sabia responder "quando é o ENADE?". A avaliação o deixa de fora, para todas as respostas serem medidas com a mesma base de 333 trechos. Ele trouxe um efeito colateral: os trechos dele repetem "ENADE" e passaram à frente das questões em buscas como "questão do enade sobre normalização". No modo "tirar dúvida", uma pergunta que pede "questão" ou "questões" busca sem o guia (`src/lib/modos.ts`). Dividir o guia por assunto, e não por tamanho, e dar a cada trecho um título como "Quando é a prova do ENADE 2026" fez a data da prova aparecer para "quando é o ENADE?".
 
 Preparar os dados foi a parte mais trabalhosa. Os PDFs não dão texto limpo: as provas têm duas colunas; as de 2014 e 2017 usam fontes sem mapa de caracteres (a extração devolvia "Ă" no lugar de "a"), o que exigiu decodificar os glifos pelas fontes instaladas; a questão 31 de 2021 é imagem; e o PPC é todo digitalizado, o que exigiu OCR. Os extratores separam enunciado, alternativas e gabarito e marcam o que precisa de revisão à mão (`scripts/`).
 

@@ -25,7 +25,7 @@ O relatório técnico está em [`docs/relatorio.md`](docs/relatorio.md), e os re
 
 O código agrícola do CultivAI já saiu: cadastro de cultivos, Painel, ZARC, clima, mapas e as checagens agronômicas. O login também saiu: o assistente é aberto a todos, a qualquer hora, sem cadastro (ver [Acesso e limites](#acesso-e-limites)).
 
-A base está indexada (ver [A base do chat](#a-base-do-chat)): as 120 questões de 2008, 2011 e 2014, cada uma com o gabarito oficial ou o padrão de resposta, as 40 disciplinas do PPC, o texto do PPC e a portaria do INEP de 2026 com as diretrizes da prova de ADS. O limiar de relevância foi medido de novo com essa base.
+A base está indexada (ver [A base do chat](#a-base-do-chat)): as 120 questões de 2008, 2011 e 2014, cada uma com o gabarito oficial ou o padrão de resposta, as 40 disciplinas do PPC, o texto do PPC, a portaria do INEP de 2026 com as diretrizes da prova de ADS e o guia do IFSP com as datas e regras do ENADE 2026. O limiar de relevância foi medido de novo com essa base.
 
 O chat tem três modos (ver [Os modos do chat](#os-modos-do-chat)): tirar dúvida, explicar uma questão e treinar com questões reais.
 
@@ -74,7 +74,7 @@ src/
     marca.js                  nome do app e email de contato
 scripts/
   gerar-temas.mjs           → tema, palavras-chave e disciplinas de cada questão, para a busca (docs-enade/dados/temas.json)
-  ingerir-base.mjs          → monta a base do chat no Pinecone (questões, disciplinas, PPC e portaria)
+  ingerir-base.mjs          → monta a base do chat no Pinecone (questões, disciplinas, PPC, portaria e guia do ENADE 2026)
   ocr-pdf.ps1               → texto de um PDF com a camada de texto corrompida (só Windows)
   extrair-texto-pdf.py      → texto das provas e padrões de resposta, com as colunas na ordem e as fontes decodificadas
   extrair-questoes.mjs      → provas em questões, com gabarito e padrão de resposta (docs-enade/dados/questoes.json)
@@ -104,7 +104,7 @@ docs-enade/                 → PDFs das provas, gabaritos, padrões de resposta
 
 Escolhidos nos botões acima do campo de mensagem (`src/lib/modos.ts`):
 
-- **Tirar dúvida:** gera o embedding da pergunta e busca 6 trechos em toda a base; ficam até 4 com score acima do limiar. Perguntas curtas de continuação ("e a alternativa C?") são juntadas com a anterior antes da busca. A resposta tem duas partes: "💡 Explicação geral", com conhecimento geral do modelo quando a pergunta é um conceito de computação que as fontes não explicam, e "📘 Nas provas e no curso", com as questões e as disciplinas ligadas ao assunto. A explicação geral fica marcada como "não vem das fontes" e nunca leva 📘. Fatos do ENADE e do curso só vêm das fontes.
+- **Tirar dúvida:** gera o embedding da pergunta e busca 6 trechos em toda a base; ficam até 4 com score acima do limiar. Uma pergunta que pede "questão" ou "questões" busca sem o guia do ENADE 2026, que fala tanto em "ENADE" que tomava o lugar das questões. Perguntas curtas de continuação ("e a alternativa C?") são juntadas com a anterior antes da busca. A resposta tem duas partes: "💡 Explicação geral", com conhecimento geral do modelo quando a pergunta é um conceito de computação que as fontes não explicam, e "📘 Nas provas e no curso", com as questões e as disciplinas ligadas ao assunto. A explicação geral fica marcada como "não vem das fontes" e nunca leva 📘. Fatos do ENADE e do curso só vêm das fontes.
 - **Explicar questão:** "questão 23 de 2011" abre a questão pelo id, sem busca; sem o número, busca pelo assunto só entre as questões. A IA recebe a questão, com o gabarito ou o padrão de resposta, e a disciplina do PPC ligada a ela, e explica o gabarito e as outras alternativas. Quando a questão depende de uma figura que não está no texto, o prompt avisa a IA para não reconstruí-la (sem o aviso, ela inventava regras para a conta fechar com o gabarito). Mensagens seguintes sem número continuam na mesma questão.
 - **Treinar:** o estudante diz um assunto, ou toca em "Sortear questão". O servidor busca as questões objetivas do assunto (as anuladas ficam de fora), sorteia entre as 3 mais ligadas a ele e a mostra como na prova, sem o tema e sem o gabarito, que fica guardado na conversa, no servidor. A resposta (botões A a E ou "letra C") é conferida pelo servidor, e só então a IA recebe o gabarito e explica. Antes disso, a IA pode dar uma dica, sem receber o gabarito; como às vezes ela entrega a resposta mesmo assim, o servidor confere a dica e, se ela usar uma palavra que só a alternativa correta tem, pede outra. "Outra questão" pula para a próxima e mostra a resposta da pulada. As questões já feitas na conversa não se repetem.
 
@@ -153,6 +153,7 @@ docs-enade/
   ppc/                             PPC de 2023 (PDF e o .txt do OCR)
   dados/                           questoes.json e disciplinas.json, gerados pelos scripts abaixo
   Portaria-inep-169-2026-04-14.pdf
+  Guia-Enade-2026-concluintes-IFSP.pdf   guia orientativo do IFSP para os concluintes (recebido do professor)
 ```
 
 ### Preparando os dados
@@ -189,7 +190,7 @@ Cada extrator termina com um relatório do que achou e do que precisa de revisã
 
 ### A base do chat
 
-`npm run ingerir` monta a base no Pinecone, no namespace `enade-llama`. Sem opções, só mostra o que seria gravado e não gasta cota; `npm run ingerir -- --gravar` gera os embeddings e grava. Precisa dos JSON acima e do `.txt` do PPC (sem `temas.json`, grava as questões sem o tema e avisa). Rode de novo sempre que eles mudarem: cada trecho tem um id fixo, então gravar de novo sobrescreve, e o que deixou de existir é apagado.
+`npm run ingerir` monta a base no Pinecone, no namespace `enade-llama`. Sem opções, só mostra o que seria gravado e não gasta cota; `npm run ingerir -- --gravar` gera os embeddings e grava; com `--tipo guia` (ou outro tipo), grava só os trechos daquele tipo, sem gerar de novo os vetores dos outros. Precisa dos JSON acima e do `.txt` do PPC (sem `temas.json`, grava as questões sem o tema e avisa). Rode de novo sempre que eles mudarem: cada trecho tem um id fixo, então gravar de novo sobrescreve, e o que deixou de existir é apagado.
 
 | Trechos | Quantos | Rótulo (o que a IA usa para citar) |
 |---|---|---|
@@ -197,6 +198,7 @@ Cada extrator termina com um relatório do que achou e do que precisa de revisã
 | Disciplinas do PPC, uma por trecho, e a matriz curricular (as disciplinas de cada semestre) | 41 | "PPC do curso de ADS do IFSP Pirituba, disciplina Estruturas de Dados" |
 | Resto do PPC (perfil do egresso, objetivos, avaliação, estágio...), em trechos de frases inteiras | 166 | "PPC do curso de ADS do IFSP Pirituba" |
 | Portaria INEP nº 169/2026, com as diretrizes da prova de ADS a partir de 2026 | 6 | "Portaria INEP nº 169/2026" |
+| Guia orientativo do IFSP para os concluintes do ENADE 2026 (questionário, data e horário da prova, o que levar, dispensa), um trecho por assunto. O quadro de prazos da página 3 é imagem e vai transcrito no script. A avaliação não o usa: entrou depois de ela começar | 9 | "Guia orientativo do IFSP para os estudantes concluintes, ENADE 2026" |
 
 Ficam de fora as edições de teste (2017 e 2021), a matriz curricular em imagem (ilegível no OCR), a equipe de trabalho do PPC (nomes e currículos de pessoas) e as listas de legislação e referências. O índice do Pinecone é o mesmo do CultivAI, que usa outro namespace (`embrapa-llama`); o script só lê e apaga ids do próprio formato, no próprio namespace.
 

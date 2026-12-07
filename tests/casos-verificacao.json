@@ -11,12 +11,12 @@
   "casos": [
     {
       "pergunta": "Como o ENADE de Análise e Desenvolvimento de Sistemas é organizado?",
-      "fontesAceitas": ["Portaria-inep-169-2026-04-14.pdf"],
-      "observacao": "sugestão de pergunta da tela do chat; a resposta está na portaria de 2026"
+      "fontesAceitas": ["Portaria-inep-169-2026-04-14.pdf", "Guia-Enade-2026-concluintes-IFSP.pdf"],
+      "observacao": "sugestão de pergunta da tela do chat; a resposta está na portaria de 2026 e no guia do IFSP (composição da prova)"
     },
     {
       "pergunta": "quantas questões tem a prova do enade de ADS",
-      "fontesAceitas": ["Portaria-inep-169-2026-04-14.pdf", "2008_TECNOLOGIA_DESENVOLVIMENTO_SISTEMAS.pdf"]
+      "fontesAceitas": ["Portaria-inep-169-2026-04-14.pdf", "2008_TECNOLOGIA_DESENVOLVIMENTO_SISTEMAS.pdf", "Guia-Enade-2026-concluintes-IFSP.pdf"]
     },
     {
       "pergunta": "Quais conteúdos de engenharia de software caem no ENADE?",
@@ -44,7 +44,8 @@
     {
       "pergunta": "questão do enade sobre normalização",
       "trechoEsperado": "questao-2011-Q23",
-      "observacao": "o texto da questão 23 de 2011 é quase todo o diagrama e não tem a palavra normalização; só o tema gerado a faz aparecer"
+      "observacao": "o texto da questão 23 de 2011 é quase todo o diagrama e não tem a palavra normalização; só o tema gerado a faz aparecer",
+      "falhaConhecida": "desde que o guia do ENADE 2026 entrou (07/12/2026), os trechos dele, que repetem \"ENADE\", ficam à frente na busca sem filtro. No chat, uma dúvida que pede \"questão\" busca sem o guia (src/lib/modos.ts), e aí a 23 de 2011 volta a aparecer"
     },
     {
       "pergunta": "terceira forma normal",
@@ -70,6 +71,23 @@
       "pergunta": "como plantar tomate na varanda",
       "foraDoTema": true,
       "observacao": "assunto do CultivAI: confirma que a base do ENADE não responde perguntas de agricultura"
+    },
+    {
+      "pergunta": "quando é o enade?",
+      "fontesAceitas": ["Guia-Enade-2026-concluintes-IFSP.pdf"],
+      "observacao": "pergunta que o chat não soube responder antes de o guia do IFSP entrar na base (07/12/2026)"
+    },
+    {
+      "pergunta": "até quando posso responder o questionário do estudante",
+      "fontesAceitas": ["Guia-Enade-2026-concluintes-IFSP.pdf"]
+    },
+    {
+      "pergunta": "o que levar no dia da prova do enade",
+      "fontesAceitas": ["Guia-Enade-2026-concluintes-IFSP.pdf"]
+    },
+    {
+      "pergunta": "faltei na prova do enade, e agora?",
+      "fontesAceitas": ["Guia-Enade-2026-concluintes-IFSP.pdf"]
     }
   ]
 }
