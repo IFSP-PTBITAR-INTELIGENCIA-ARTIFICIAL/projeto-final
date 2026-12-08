@@ -90,7 +90,7 @@ const jaccardMedio = resultados.reduce((s, r) => s + r.jaccard, 0) / n;
 const partes = [
     '# Consistência da busca com perguntas reformuladas',
     '',
-    `Gerado por \`npm run consistencia\` em ${new Date().toLocaleString('pt-BR', { timeZone: 'America/Sao_Paulo' })}. ${n} dúvidas, cada uma escrita de três jeitos (${tipos.join(', ')}), em \`tests/avaliacao/casos-consistencia.json\`. Busca como no modo "tirar dúvida": ${TRECHOS_BUSCADOS} trechos buscados em toda a base, ficam até ${TRECHOS_NO_CONTEXTO} com score de pelo menos ${LIMIAR_RELEVANCIA} (${MODELO_EMBEDDING}).`,
+    `Gerado por \`npm run consistencia\`. ${n} dúvidas, cada uma escrita de três jeitos (${tipos.join(', ')}), em \`tests/avaliacao/casos-consistencia.json\`. Busca como no modo "tirar dúvida": ${TRECHOS_BUSCADOS} trechos buscados em toda a base, ficam até ${TRECHOS_NO_CONTEXTO} com score de pelo menos ${LIMIAR_RELEVANCIA} (${MODELO_EMBEDDING}).`,
     '',
     'Acerto: um trecho que responde à dúvida está entre os usados (nos casos fora do tema, nenhum trecho passa do limiar). Mesmo 1º trecho: as três formulações trazem o mesmo trecho no topo. Sobreposição: média, entre os pares de formulações, de trechos em comum ÷ trechos distintos (1 = os mesmos trechos).',
     '',

@@ -1,6 +1,6 @@
 # Avaliação do Gabarita nas edições de teste (2017 e 2021)
 
-Gerado por `npm run avaliar -- --resumo` em 08/12/2026, 12:33:34. Uma linha por resposta, sem o texto, em `resultados.csv`; os textos ficam fora do git (`docs-enade\avaliacao\respostas.jsonl`), porque trazem trechos das provas.
+Gerado por `npm run avaliar -- --resumo`. Uma linha por resposta, sem o texto, em `resultados.csv`; os textos ficam fora do git (`docs-enade\avaliacao\respostas.jsonl`), porque trazem trechos das provas.
 
 ## Acurácia nas questões objetivas
 
@@ -80,7 +80,7 @@ Nas mesmas questões, quantas o RAG fez acertar (errava sem RAG) e quantas fez e
 
 ### Custo estimado no plano pago da Groq
 
-Tokens médios por resposta, medidos, vezes o preço de cada modelo (US$ por milhão de tokens de entrada e de saída: gpt-oss-120b 0,33 e 0,71; gpt-oss-20b 0,17 e 0,36; qwen3.8-27b 0,80 e 4,00; consultado em 05/12/2026 em console.groq.com/docs/models). O raciocínio do modelo conta como saída. É um teto: a Groq dá 50% de desconto na entrada repetida (cache) dos gpt-oss. O projeto usa a cota gratuita e não paga nada; isto estima o custo se saísse dela. A última coluna é um estudante que usa o limite diário do chat, 40 perguntas (`RATE_LIMIT_PER_DAY`). O prompt da avaliação não é o do chat, mas os tokens são parecidos: o chat gasta uns 2.400 por resposta com a base completa (`npm run relatorio-chat`).
+Tokens médios por resposta, medidos, vezes o preço de cada modelo (US$ por milhão de tokens de entrada e de saída: gpt-oss-120b 0,33 e 0,71; gpt-oss-20b 0,17 e 0,36; qwen3.8-27b 0,80 e 4,00; consultado em console.groq.com/docs/models). O raciocínio do modelo conta como saída. É um teto: a Groq dá 50% de desconto na entrada repetida (cache) dos gpt-oss. O projeto usa a cota gratuita e não paga nada; isto estima o custo se saísse dela. A última coluna é um estudante que usa o limite diário do chat, 40 perguntas (`RATE_LIMIT_PER_DAY`). O prompt da avaliação não é o do chat, mas os tokens são parecidos: o chat gasta uns 2.400 por resposta com a base completa (`npm run relatorio-chat`).
 
 | Modelo | Config. | Tokens de entrada | Tokens de saída | US$ por 1.000 respostas | US$ por estudante no limite do dia (40 respostas) |
 |---|---|---|---|---|---|

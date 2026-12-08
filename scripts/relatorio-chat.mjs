@@ -43,7 +43,7 @@ try {
     console.log(`\n📊 Últimos ${DIAS} dias: ${comPergunta.length} respostas, ${boas.length} 👍 e ${ruins.length} 👎`);
 
     // Cota da IA nas últimas 24 horas, somando todos os usuários. A Groq gratuita dava 200 mil
-    // tokens por dia por modelo (medido no CultivAI em 29/10/2026; confira o plano atual). Quando
+    // tokens por dia por modelo (medido no CultivAI; confira o plano atual). Quando
     // um modelo enche, o próximo da fila responde; se a fila inteira falha, a pergunta fica sem
     // resposta.
     const COTA_DIARIA_GROQ = 200_000;

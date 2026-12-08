@@ -1,6 +1,6 @@
 // Qual banco um script ou teste vai usar. O .env.local aponta para o banco da produção (o mesmo
 // da Vercel): sem cuidado, um teste criava e apagava usuários lá, e um script com --confirmar
-// alterava dados reais achando que estava num banco local (revisão de engenharia, 03/11/2026).
+// alterava dados reais achando que estava num banco local (revisão de engenharia).
 import readline from 'node:readline/promises';
 
 const HOSTS_LOCAIS = new Set(['localhost', '127.0.0.1', '::1', '[::1]']);
