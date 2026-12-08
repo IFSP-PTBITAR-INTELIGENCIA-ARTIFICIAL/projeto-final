@@ -111,7 +111,7 @@ export default function Inicio() {
           <p>
             Projeto final da disciplina de Inteligência Artificial (PTBITAR) do Instituto Federal de São Paulo (IFSP),
             Câmpus Pirituba. Usa a técnica de RAG (geração com recuperação de documentos) e mede, com métricas, o quanto o
-            assistente acerta, se fundamenta o que diz nas fontes e se sabe recusar o que está fora delas.
+            assistente acerta, se indica a disciplina certa do curso e se sabe recusar o que está fora das fontes.
           </p>
           <p>
             A base foi montada em 2026: tem as <strong>provas de 2008, 2011 e 2014</strong> e as orientações do ENADE 2026. A prova

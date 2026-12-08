@@ -162,7 +162,7 @@ function resumir() {
         '',
         '## Acurácia nas questões objetivas',
         '',
-        'Acurácia: alternativas certas sobre as questões respondidas pelo modelo (as que ficaram sem letra contam como erro). IC 95%: intervalo de Wilson. Sem letra: respostas sem "Resposta: X", em geral cortadas no teto de 1.000 tokens do chat. Figura: questões que dependem de uma figura que não está no texto. Direcionamento: respostas que citam ao menos uma das disciplinas esperadas para a questão (rascunho gerado por `npm run gerar-temas -- --conjunto teste`, a revisar pelo grupo).',
+        'Acurácia: alternativas certas sobre as questões respondidas pelo modelo (as que ficaram sem letra contam como erro). IC 95%: intervalo de Wilson. Sem letra: respostas sem "Resposta: X", em geral cortadas no teto de 1.000 tokens do chat. Figura: questões que dependem de uma figura que não está no texto. Direcionamento: respostas que citam ao menos uma das disciplinas esperadas para a questão (propostas por `npm run gerar-temas -- --conjunto teste` e revisadas contra as ementas do PPC; o motivo de cada revisão fica em `revisadoAMao`, em `temas.json`).',
         '',
         `Cada modelo entra só com as questões que já respondeu em todas as configurações, para as linhas dele serem comparáveis${deixadas ? ` (${deixadas} resposta(s) de questões incompletas ficaram de fora)` : ''}.`,
         '',
