@@ -31,7 +31,7 @@ O chat tem três modos (ver [Os modos do chat](#os-modos-do-chat)): tirar dúvid
 
 A avaliação completa já rodou nos três modelos (ver [Avaliação](#avaliação) e `docs/resultados/resumo.md`): acurácia, direcionamento ao curso, recusa, latência e tokens nas edições de teste (2017 e 2021), que ficam fora da base. Ainda falta **revisar** as disciplinas esperadas de cada questão de teste (o gabarito do direcionamento, um rascunho gerado por IA; 17 das 69 já revisadas) e avaliar a amostra de fundamentação com a rubrica.
 
-A base vai até o ENADE 2026. As edições seguintes entram pelos mesmos scripts, sem mudar o código (ver [Atualizar a base para as próximas edições](#atualizar-a-base-para-as-próximas-edições)).
+A base foi montada em 2026: tem as provas de 2008, 2011 e 2014 e as orientações do ENADE 2026, mas não a prova de 2026, aplicada em 29/11/2026. Ela e as edições seguintes entram pelos mesmos scripts, sem mudar o código (ver [Atualizar a base para as próximas edições](#atualizar-a-base-para-as-próximas-edições)).
 
 ## Stack
 
@@ -209,7 +209,7 @@ A página do gov.br ([Fazer o Exame Nacional de Desempenho dos Estudantes](https
 
 ### Atualizar a base para as próximas edições
 
-A base foi montada em 2026 e vai até o ENADE 2026; a página inicial avisa isso ao estudante. Nada no código depende de uma edição específica: cada edição nova é uma rodada dos mesmos scripts.
+A base foi montada em 2026: tem as provas de 2008, 2011 e 2014 e as orientações do ENADE 2026, mas não a prova de 2026, aplicada em 29/11/2026; a página inicial avisa isso ao estudante. Nada no código depende de uma edição específica: cada edição nova é uma rodada dos mesmos scripts, e a de 2026 é a primeira a entrar assim.
 
 **Uma prova nova** (a de ADS não é anual; entra quando o INEP publica a prova e o gabarito):
 

@@ -89,7 +89,7 @@ Uma questão cujo texto é quase todo figura ou código não era encontrada pelo
 
 ### 3.2 Atualização da base e escala
 
-A base foi montada em 2026 e vai até o ENADE 2026; a página inicial avisa o estudante disso e manda conferir no site do INEP o que for de edições seguintes. Nenhuma parte do código depende de uma edição: os scripts acham as edições pelo ano no nome dos PDFs, e cada trecho tem um id fixo (`questao-2014-Q12`), então gravar de novo sobrescreve sem duplicar. Alimentar o RAG nos anos seguintes é rodar a mesma sequência:
+A base foi montada em 2026: tem as provas de 2008, 2011 e 2014 e as orientações do ENADE 2026, mas não a prova de 2026, aplicada em 29/11/2026. A página inicial avisa o estudante disso e manda conferir no site do INEP o que for mais novo. Nenhuma parte do código depende de uma edição: os scripts acham as edições pelo ano no nome dos PDFs, e cada trecho tem um id fixo (`questao-2014-Q12`), então gravar de novo sobrescreve sem duplicar. Alimentar o RAG nos anos seguintes, começando pela prova de 2026, é rodar a mesma sequência:
 
 1. **Prova nova:** baixar do INEP a prova, o gabarito e o padrão de resposta; gerar o texto; `npm run extrair-questoes` e revisar o que o extrator marca; `npm run gerar-temas`, que só gera as questões novas, e revisar as disciplinas; `npm run ingerir -- --gravar`; e um caso novo em `npm run verificar-base` para conferir a busca e o limiar. Um layout novo da prova pode exigir ajuste no extrator, como as fontes de 2014 e 2017 exigiram.
 2. **Orientações do ano** (data, questionário, documentos): trocar o guia e a página do gov.br e gravar só esse tipo (`--tipo guia`). O script para com erro se a data da prova mudar e o cabeçalho dos trechos não, para o chat não responder a data velha.
