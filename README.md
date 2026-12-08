@@ -23,16 +23,15 @@ O relatório técnico está em [`docs/relatorio.md`](docs/relatorio.md), e os re
 
 ## Situação
 
-O código agrícola do CultivAI já saiu: cadastro de cultivos, Painel, ZARC, clima, mapas e as checagens agronômicas. O login também saiu: o assistente é aberto a todos, a qualquer hora, sem cadastro (ver [Acesso e limites](#acesso-e-limites)).
+O assistente é aberto a todos, a qualquer hora, sem cadastro (ver [Acesso e limites](#acesso-e-limites)).
 
 A base está indexada (ver [A base do chat](#a-base-do-chat)): as 120 questões de 2008, 2011 e 2014, cada uma com o gabarito oficial ou o padrão de resposta, as 40 disciplinas do PPC, o texto do PPC, a portaria do INEP de 2026 com as diretrizes da prova de ADS o guia do IFSP com as datas e regras do ENADE 2026 e a página do gov.br sobre fazer o Enade (documentos do dia da prova, dispensa, resultados). O limiar de relevância foi medido de novo com essa base.
 
 O chat tem três modos (ver [Os modos do chat](#os-modos-do-chat)): tirar dúvida, explicar uma questão e treinar com questões reais.
 
-O módulo de avaliação está pronto (ver [Avaliação](#avaliação)): mede acurácia, direcionamento ao curso, recusa, latência e tokens nas edições de teste (2017 e 2021), que ficam fora da base. Ainda falta:
+A avaliação completa já rodou nos três modelos (ver [Avaliação](#avaliação) e `docs/resultados/resumo.md`): acurácia, direcionamento ao curso, recusa, latência e tokens nas edições de teste (2017 e 2021), que ficam fora da base. Ainda falta **revisar** as disciplinas esperadas de cada questão de teste (o gabarito do direcionamento, um rascunho gerado por IA; 17 das 69 já revisadas) e avaliar a amostra de fundamentação com a rubrica.
 
-1. **Rodar a avaliação completa** nos três modelos. A cota gratuita da Groq dá alguns dias por modelo.
-2. **Revisar** as disciplinas esperadas de cada questão de teste (o gabarito do direcionamento, hoje um rascunho gerado por IA) e avaliar a amostra de fundamentação com a rubrica.
+A base vai até o ENADE 2026. As edições seguintes entram pelos mesmos scripts, sem mudar o código (ver [Atualizar a base para as próximas edições](#atualizar-a-base-para-as-próximas-edições)).
 
 ## Stack
 
@@ -202,11 +201,33 @@ Cada extrator termina com um relatório do que achou e do que precisa de revisã
 | Guia orientativo do IFSP para os concluintes do ENADE 2026 (questionário, data e horário da prova, o que levar, dispensa), um trecho por assunto. O quadro de prazos da página 3 é imagem e vai transcrito no script. A data e o horário da prova vão no cabeçalho dos trechos (menos o primeiro), para "quando é o enade?" sempre achar a data. A avaliação não o usa: entrou depois de ela começar | 9 | "Guia orientativo do IFSP para os estudantes concluintes, ENADE 2026" |
 | Página do gov.br "Fazer o Enade", do Inep: o Cartão de Confirmação e os documentos do dia da prova, e a dispensa, os resultados e os gabaritos. Ficam de fora as partes que o guia já cobre e as de Licenciatura e Enamed. Também fora da avaliação | 2 | "Página do gov.br \"Fazer o Exame Nacional de Desempenho dos Estudantes (Enade)\", do Inep" |
 
-Ficam de fora as edições de teste (2017 e 2021), a matriz curricular em imagem (ilegível no OCR), a equipe de trabalho do PPC (nomes e currículos de pessoas) e as listas de legislação e referências. O índice do Pinecone é o mesmo do CultivAI, que usa outro namespace (`embrapa-llama`); o script só lê e apaga ids do próprio formato, no próprio namespace.
+Ficam de fora as edições de teste (2017 e 2021), a matriz curricular em imagem (ilegível no OCR), a equipe de trabalho do PPC (nomes e currículos de pessoas) e as listas de legislação e referências. O índice do Pinecone é compartilhado com outro projeto, que usa outro namespace; o script só lê e apaga ids do próprio formato, no próprio namespace.
 
 O título e o link de cada documento, que aparecem nas fontes da resposta, ficam em `src/lib/documentos.json`.
 
 A página do gov.br ([Fazer o Exame Nacional de Desempenho dos Estudantes](https://www.gov.br/pt-br/servicos/fazer-o-exame-nacional-de-desempenho-dos-estudantes)) entra como texto: `docs-enade/govbr-fazer-o-enade.txt` tem o texto da página copiado do navegador, uma linha por item, com a URL e a data em que foi salvo no começo. Se a página mudar, salve de novo e rode `npm run ingerir -- --gravar --tipo guia`; o script avisa se não achar o começo de uma das partes.
+
+### Atualizar a base para as próximas edições
+
+A base foi montada em 2026 e vai até o ENADE 2026; a página inicial avisa isso ao estudante. Nada no código depende de uma edição específica: cada edição nova é uma rodada dos mesmos scripts.
+
+**Uma prova nova** (a de ADS não é anual; entra quando o INEP publica a prova e o gabarito):
+
+1. Baixe do INEP a prova, o gabarito e o padrão de resposta das discursivas para `docs-enade/provas`, `docs-enade/gabaritos` e `docs-enade/padrao-respostas-discursivas`, com o ano no nome, como os que já estão lá: os scripts acham as edições pelo ano no nome do arquivo.
+2. Gere o `.txt` (`python scripts/extrair-texto-pdf.py ...`, com OCR se houver página em imagem) e rode `npm run extrair-questoes`. Confira o que o relatório do extrator marca para revisão: alternativas em figura ou código, questões do OCR. Se o INEP mudar o layout da prova, o extrator pode precisar de ajuste, como já precisou para as fontes de 2014 e 2017. A edição nova entra no conjunto `indice`; as de teste são as de `EDICOES_DE_TESTE` em `scripts/extrair-questoes.mjs` (2017 e 2021).
+3. `npm run gerar-temas` gera tema, palavras-chave e disciplinas só das questões novas (as antigas e as revisadas à mão não mudam). Revise as disciplinas.
+4. `npm run ingerir` mostra o que mudaria; `npm run ingerir -- --gravar` grava. Os ids são fixos: gravar de novo sobrescreve os trechos que já existem, sem duplicar, e `--tipo questao` limita a gravação às questões.
+5. Ponha em `tests/casos-verificacao.json` um caso com uma questão da edição nova e rode `npm run verificar-base` para conferir se ela é achada e se o limiar de 0,25 ainda separa as perguntas de estudo das de fora do tema.
+
+**As orientações de cada ano** (data da prova, questionário do estudante, documentos): troque o guia do IFSP e o texto da página do gov.br pelos do ano e rode `npm run ingerir -- --gravar --tipo guia`. O script para com erro se a data ou o horário da prova mudarem sem o cabeçalho dos trechos ser corrigido, para o chat não responder a data velha. Uma portaria nova do INEP com as diretrizes da prova entra do mesmo jeito.
+
+**Um PPC novo:** OCR do PDF, `npm run extrair-disciplinas` (a estrutura curricular, copiada no script, precisa ser atualizada) e `npm run gerar-temas` de novo, porque as disciplinas ligadas às questões mudam.
+
+**Os títulos e links** que aparecem nas fontes de cada resposta ficam em `src/lib/documentos.json`; documento novo precisa de uma entrada ali.
+
+**E 2017 e 2021**, agora que a avaliação terminou, podem ir para a base (80 questões a mais): basta tirá-las de `EDICOES_DE_TESTE` e refazer os passos 2 a 5. Uma avaliação futura precisaria então de outro conjunto de teste, como a próxima prova de ADS.
+
+**Escala.** Cada edição soma uns 40 trechos aos 344 de hoje; o Pinecone serverless trata milhões de vetores, então o tamanho da base não é problema. O que muda com mais edições é a busca: mais trechos parecidos competem pelos 4 lugares, e pode ser preciso filtrar por edição ou tipo (os metadados já existem) ou reordenar os resultados, além de medir o limiar de novo a cada edição (passo 5). O site (Vercel) e o banco (MongoDB Atlas) crescem com o uso. O gargalo é a cota gratuita da Groq: uns 200 mil tokens por dia por modelo e uns 2.900 tokens por resposta com RAG, o que dá umas 70 respostas por dia por modelo, por isso o limite de perguntas por visitante. No plano pago, as respostas custariam cerca de US$ 1,07 a cada mil no gpt-oss-120b: 100 estudantes fazendo 10 perguntas por dia durante um mês (30 mil respostas) custariam uns US$ 32. Outro curso do câmpus usaria a mesma base com o próprio PPC, separado por um campo de curso nos metadados e filtrado na busca.
 
 ## Avaliação
 

@@ -74,9 +74,20 @@ const FALHA_DE_REDE = /fetch failed|ENOTFOUND|EAI_AGAIN|ECONNRESET|ECONNREFUSED|
 const SUSPENSO_MS = 60_000;
 const interrompida = (l) => FALHA_DE_REDE.test(`${l.erro ?? ''} ${l.motivo ?? ''}`)
     || (/timeout|aborted/i.test(l.erro ?? '') && (l.latenciaMs ?? 0) > SUSPENSO_MS);
+// As disciplinas esperadas são o gabarito do direcionamento, e o grupo as revisa depois de as
+// respostas serem gravadas: valem as de temas.json de agora, e não as gravadas com cada resposta.
+// As disciplinas citadas são da resposta e não mudam.
+const comEsperadasAtuais = (linhas) => {
+    const temas = fs.existsSync('./docs-enade/dados/temas.json') ? lerJson('./docs-enade/dados/temas.json') : {};
+    return linhas.map((l) => {
+        const esperadas = l.tipo === 'resolucao' ? temas[l.questao]?.disciplinas : null;
+        if (!esperadas || !Array.isArray(l.disciplinasCitadas)) return l;
+        return { ...l, disciplinasEsperadas: esperadas, citouEsperada: l.disciplinasCitadas.some((c) => esperadas.includes(c)) };
+    });
+};
 const respostasGravadas = () => fs.existsSync(RESPOSTAS)
-    ? fs.readFileSync(RESPOSTAS, 'utf-8').split('\n').filter(Boolean).map((l) => JSON.parse(l))
-        .filter((l) => !interrompida(l))
+    ? comEsperadasAtuais(fs.readFileSync(RESPOSTAS, 'utf-8').split('\n').filter(Boolean).map((l) => JSON.parse(l))
+        .filter((l) => !interrompida(l)))
     : [];
 const gravar = (linha) => fs.appendFileSync(RESPOSTAS, JSON.stringify(linha) + '\n');
 

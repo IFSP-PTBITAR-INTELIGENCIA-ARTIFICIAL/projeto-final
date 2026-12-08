@@ -87,6 +87,17 @@ Uma questão cujo texto é quase todo figura ou código não era encontrada pelo
 
 **Limiar de relevância:** a busca traz 6 trechos e ficam até 4 com score de similaridade de pelo menos 0,25. O valor foi medido com a base completa: o melhor trecho de perguntas de estudo ficou entre 0,27 e 0,53, e o de perguntas fora do tema, entre 0,12 e 0,23 (`tests/verificar-base.mjs`, 14 casos).
 
+### 3.2 Atualização da base e escala
+
+A base foi montada em 2026 e vai até o ENADE 2026; a página inicial avisa o estudante disso e manda conferir no site do INEP o que for de edições seguintes. Nenhuma parte do código depende de uma edição: os scripts acham as edições pelo ano no nome dos PDFs, e cada trecho tem um id fixo (`questao-2014-Q12`), então gravar de novo sobrescreve sem duplicar. Alimentar o RAG nos anos seguintes é rodar a mesma sequência:
+
+1. **Prova nova:** baixar do INEP a prova, o gabarito e o padrão de resposta; gerar o texto; `npm run extrair-questoes` e revisar o que o extrator marca; `npm run gerar-temas`, que só gera as questões novas, e revisar as disciplinas; `npm run ingerir -- --gravar`; e um caso novo em `npm run verificar-base` para conferir a busca e o limiar. Um layout novo da prova pode exigir ajuste no extrator, como as fontes de 2014 e 2017 exigiram.
+2. **Orientações do ano** (data, questionário, documentos): trocar o guia e a página do gov.br e gravar só esse tipo (`--tipo guia`). O script para com erro se a data da prova mudar e o cabeçalho dos trechos não, para o chat não responder a data velha.
+3. **PPC novo:** OCR, `npm run extrair-disciplinas` e `npm run gerar-temas` de novo, porque as disciplinas ligadas às questões mudam.
+4. **2017 e 2021**, terminada a avaliação, podem entrar na base (80 questões). Uma avaliação futura usaria a próxima prova de ADS como teste.
+
+**Escala.** Cada edição soma uns 40 trechos aos 344 de hoje, pouco para o Pinecone serverless. O efeito está na busca: mais trechos parecidos disputam os 4 lugares, o que pode pedir filtro por edição ou tipo (os metadados já existem), reordenação dos resultados e uma nova medida do limiar a cada edição. O site (Vercel) e o banco (MongoDB Atlas) crescem com o uso. O limite é a cota gratuita da Groq: uns 200 mil tokens por dia por modelo e uns 2.900 por resposta com RAG dão umas 70 respostas por dia por modelo, por isso o limite de perguntas por visitante. No plano pago, o gpt-oss-120b custaria cerca de US$ 1,07 por mil respostas (seção 7.7): 100 estudantes com 10 perguntas por dia durante um mês, 30 mil respostas, dariam uns US$ 32. Outros cursos do câmpus usariam a mesma base com o próprio PPC, separados por um campo de curso nos metadados.
+
 ## 4. Estratégia de interação
 
 ### 4.1 Prompts
@@ -198,13 +209,13 @@ Em 80% a 90% das questões, o RAG não mudou o resultado. Quando mudou, corrigiu
 
 | Modelo | Config. | Respostas | Sem a linha | "Não encontrada nas fontes" | Citou disciplina | Precisão (citou uma esperada) | Direcionamento |
 |---|---|---|---|---|---|---|---|
-| gpt-oss-120b | completa | 54 | 14 | 26 | 14 | 85,7% | 21,8% |
-| gpt-oss-20b | completa | 52 | 9 | 20 | 20 | 90,0% | 34,0% |
-| qwen3.8-27b | completa | 35 | 0 | 6 | 29 | 93,1% | 49,1% |
+| gpt-oss-120b | completa | 54 | 14 | 26 | 14 | 92,9% | 23,6% |
+| gpt-oss-20b | completa | 54 | 9 | 21 | 21 | 95,2% | 36,4% |
+| qwen3.8-27b | completa | 35 | 0 | 6 | 29 | 96,6% | 50,9% |
 
-*Respostas com RAG das questões com disciplinas esperadas; a configuração "só provas" tem números parecidos (resumo completo). Sem RAG, o direcionamento é 0% por construção: o modelo não recebe o PPC e o prompt proíbe citar disciplina sem fonte.* ⏳ *As disciplinas esperadas ainda serão revisadas pelo grupo; os números mudam com a revisão.*
+*Respostas com RAG das questões com disciplinas esperadas; a configuração "só provas" tem números parecidos (resumo completo). Sem RAG, o direcionamento é 0% por construção: o modelo não recebe o PPC e o prompt proíbe citar disciplina sem fonte.* ⏳ *Revisão do grupo em andamento: 17 das 69 questões revisadas (2021-Q19 a 2021-Q35), com 9 listas corrigidas. Os números já usam a revisão (o resumo recalcula o acerto a partir de `docs-enade/dados/temas.json`, sem chamar a IA de novo) e mudam se outras listas forem corrigidas.*
 
-O direcionamento é baixo porque o modelo **raramente cita** uma disciplina, e não porque **erra** a disciplina: quando cita, acerta de 86% a 93% das vezes. Nos gpt-oss, de 38% a 48% das respostas dizem "não encontrada nas fontes" (20 de 52 e 26 de 54), como o prompt manda quando nenhum trecho mostra a disciplina. O `gpt-oss-120b` também esquece a linha "Disciplina do curso:" em cerca de um quarto das respostas (14 de 54). O qwen sempre escreve a linha e é o que mais cita.
+O direcionamento é baixo porque o modelo **raramente cita** uma disciplina, e não porque **erra** a disciplina: quando cita, acerta de 93% a 97% das vezes. Nos gpt-oss, de 39% a 48% das respostas dizem "não encontrada nas fontes" (21 e 26 de 54), como o prompt manda quando nenhum trecho mostra a disciplina. O `gpt-oss-120b` também esquece a linha "Disciplina do curso:" em cerca de um quarto das respostas (14 de 54). O qwen sempre escreve a linha e é o que mais cita.
 
 ### 7.4 Recusa
 
@@ -285,7 +296,7 @@ Os gpt-oss respondem em cerca de 1 s, e o qwen leva o dobro. O RAG multiplica a 
 
 Isso não torna o RAG inútil no Gabarita: no chat, ele serve para trazer o **gabarito oficial** e as **fontes** de questões que estão na base, e não para resolver questões novas. O que a avaliação mostra é que ele não deve ser apresentado como algo que "deixa o modelo mais inteligente".
 
-**H2. A base completa permite indicar a disciplina sem piorar a acurácia: parcialmente.** A acurácia não piorou de forma significativa. Mas o direcionamento ficou baixo (22% a 49%), por cobertura e não por erro: quando citam, os modelos acertam a disciplina em 86% a 93% das vezes. Interpretação: o modelo segue a instrução de não citar disciplina sem fonte, e a busca raramente traz o trecho da disciplina do PPC, porque os trechos das questões antigas ficam mais parecidos com a questão. A configuração "só provas" tem direcionamento parecido com a completa porque as questões indexadas já trazem as disciplinas ligadas. Uma melhoria seria fazer como o modo "explicar questão", que anexa a disciplina ligada à questão, sem depender da busca.
+**H2. A base completa permite indicar a disciplina sem piorar a acurácia: parcialmente.** A acurácia não piorou de forma significativa. Mas o direcionamento ficou baixo (24% a 51%), por cobertura e não por erro: quando citam, os modelos acertam a disciplina em 93% a 97% das vezes. Interpretação: o modelo segue a instrução de não citar disciplina sem fonte, e a busca raramente traz o trecho da disciplina do PPC, porque os trechos das questões antigas ficam mais parecidos com a questão. A configuração "só provas" tem direcionamento parecido com a completa porque as questões indexadas já trazem as disciplinas ligadas. Uma melhoria seria fazer como o modo "explicar questão", que anexa a disciplina ligada à questão, sem depender da busca.
 
 **H3. Questões com figura têm acurácia menor: não confirmada.** Nos gpt-oss, não houve padrão: em cinco das seis combinações de modelo e configuração, a acurácia nas questões com figura foi parecida ou maior; só o `gpt-oss-120b` sem RAG caiu (67% contra 88%). No qwen elas foram bem piores, mas metade delas foi cortada no teto de tokens antes da letra, o que mistura dois efeitos. São 18 questões, e a marcação "com figura" vem da extração (inclui alternativas em código que não se separam do enunciado), então não dá para concluir: talvez boa parte delas tenha texto suficiente para resolver.
 
