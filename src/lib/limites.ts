@@ -11,7 +11,7 @@ import { numeroDoAmbiente } from '@/lib/ambiente';
 // Por visitante (cookie anônimo, src/lib/visitante.ts).
 export const LIMITE_POR_MINUTO = numeroDoAmbiente('RATE_LIMIT_PER_MINUTE', 4);
 // O teto real é a cota diária da Groq, dividida por todos (cerca de 230 perguntas por dia no
-// CultivAI, com 3 modelos). Simulação de 28/10/2026 com 20 pessoas: com 40 por dia, só 0,9% dos
+// CultivAI, com 3 modelos). Simulação com 20 pessoas: com 40 por dia, só 0,9% dos
 // pedidos eram barrados, e uma pessoa sozinha não gasta mais que uma fração da cota.
 export const LIMITE_POR_DIA = numeroDoAmbiente('RATE_LIMIT_PER_DAY', 40);
 

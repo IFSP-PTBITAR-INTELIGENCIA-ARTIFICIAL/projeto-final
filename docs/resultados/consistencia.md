@@ -1,6 +1,6 @@
 # Consistência da busca com perguntas reformuladas
 
-Gerado por `npm run consistencia` em 05/12/2026, 12:14:08. 18 dúvidas, cada uma escrita de três jeitos (formal, informal, palavras-chave), em `tests/avaliacao/casos-consistencia.json`. Busca como no modo "tirar dúvida": 6 trechos buscados em toda a base, ficam até 4 com score de pelo menos 0.25 (llama-text-embed-v2).
+Gerado por `npm run consistencia`. 18 dúvidas, cada uma escrita de três jeitos (formal, informal, palavras-chave), em `tests/avaliacao/casos-consistencia.json`. Busca como no modo "tirar dúvida": 6 trechos buscados em toda a base, ficam até 4 com score de pelo menos 0.25 (llama-text-embed-v2).
 
 Acerto: um trecho que responde à dúvida está entre os usados (nos casos fora do tema, nenhum trecho passa do limiar). Mesmo 1º trecho: as três formulações trazem o mesmo trecho no topo. Sobreposição: média, entre os pares de formulações, de trechos em comum ÷ trechos distintos (1 = os mesmos trechos).
 

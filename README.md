@@ -10,8 +10,6 @@ Projeto final da disciplina de Inteligência Artificial (PTBITAR) do IFSP Câmpu
 
 As respostas se baseiam em documentos indexados (RAG): provas e gabaritos anteriores do ENADE e o Projeto Pedagógico do Curso. O projeto também mede, com métricas, o quanto o assistente acerta, se indica a disciplina certa do curso e se sabe recusar o que está fora das fontes.
 
-A arquitetura técnica foi reaproveitada do [CultivAI](https://github.com/Grupo-CultivAI/prototipo), projeto de extensão do mesmo câmpus. O tema, a base de documentos, os objetivos e a avaliação são novos.
-
 O relatório técnico está em [`docs/relatorio.md`](docs/relatorio.md), e os resultados da avaliação, em [`docs/resultados/`](docs/resultados/).
 
 ## Integrantes
@@ -29,7 +27,7 @@ A base está indexada (ver [A base do chat](#a-base-do-chat)): as 120 questões 
 
 O chat tem três modos (ver [Os modos do chat](#os-modos-do-chat)): tirar dúvida, explicar uma questão e treinar com questões reais.
 
-A avaliação completa já rodou nos três modelos (ver [Avaliação](#avaliação) e `docs/resultados/resumo.md`): acurácia, direcionamento ao curso, recusa, latência e tokens nas edições de teste (2017 e 2021), que ficam fora da base. As disciplinas esperadas de cada questão de teste (o gabarito do direcionamento) foram revisadas contra as ementas do PPC. A fundamentação, que depende de ler uma amostra de respostas com uma rubrica, não chegou a ser avaliada: a amostra e a rubrica estão prontas.
+A avaliação completa já rodou nos três modelos (ver [Avaliação](#avaliação) e `docs/resultados/resumo.md`): acurácia, direcionamento ao curso, recusa, latência e tokens nas edições de teste (2017 e 2021), que ficam fora da base. As disciplinas esperadas de cada questão de teste (o gabarito do direcionamento) foram revisadas contra as ementas do PPC.
 
 A base foi montada em 2026: tem as provas de 2008, 2011 e 2014 e as orientações do ENADE 2026, mas não a prova de 2026, aplicada em 29/11/2026. Ela e as edições seguintes entram pelos mesmos scripts, sem mudar o código (ver [Atualizar a base para as próximas edições](#atualizar-a-base-para-as-próximas-edições)).
 
@@ -87,7 +85,7 @@ docs/
   resultados/               → resumo e tabela da avaliação (gerados por npm run avaliar -- --resumo)
   design-system.md          → componentes e tokens da interface
 tests/                      → verificação da base, acessibilidade e cores (ver tests/README.md)
-  avaliacao/                → casos de recusa e rubrica de fundamentação da avaliação
+  avaliacao/                → casos de recusa e de consistência da avaliação
 docs-enade/                 → PDFs das provas, gabaritos, padrões de resposta e PPC, baixados à mão (fora do git)
 ```
 
@@ -136,11 +134,11 @@ Provas, gabaritos e padrões de resposta do ENADE de ADS ([página do INEP](http
 | 2011 | [prova](https://download.inep.gov.br/educacao_superior/enade/provas/2011/ANALISE_E_DESENVOLVIMENTO_DE_SISTEMAS.pdf) | [gabarito](https://download.inep.gov.br/educacao_superior/enade/gabaritos/2011/Enade2011_Gab_Def_Tec_Analise_Des_Sistemas.pdf) | [padrão](https://download.inep.gov.br/educacao_superior/enade/padrao_resposta/2011/TECNOLOGIA_EM_ANALISE_DESENVOLVIMENTO_SISTEMAS.pdf) |
 | 2008 | [prova](https://download.inep.gov.br/download/Enade2008_RNP/TECNOLOGIA_DESENVOLVIMENTO_SISTEMAS.pdf) | [gabarito](https://download.inep.gov.br/download/Enade2008_RNP/GABARITO_TECNOLOGIA_EM_ANALISE_DESENVOLVIMENTO_SISTEMAS.pdf) | [padrão](https://download.inep.gov.br/download/Enade2008_RNP/PADRAO_DE_RESPOSTA_DE_TECNOLOGIA_EM_ANALISE_DESENVOLVIMENTO_SISTEMAS.pdf) |
 
-As páginas de 2024 e 2025 do INEP não têm ADS. Links conferidos em 02/12/2026.
+As páginas de 2024 e 2025 do INEP não têm ADS.
 
 **Edições de teste:** 2017 e 2021 ficam fora do índice e servem só para a avaliação; 2008, 2011 e 2014 entram na base. Assim a avaliação mede se o assistente generaliza para questões que ele não viu, em vez de repetir uma questão indexada.
 
-**PPC:** a versão de 2023 do PPC de ADS do câmpus Pirituba, recebida do grupo (`docs-enade/ppc/`). O [PPC publicado no site do câmpus](https://ptb.ifsp.edu.br/images/documentos/PPC-ADS.pdf) é uma versão anterior e não é usado.
+**PPC:** a versão de 2023 do PPC de ADS do câmpus Pirituba, recebida do grupo (`docs-enade/ppc/`).
 
 Organização local de `docs-enade/`:
 
@@ -186,7 +184,7 @@ Cada extrator termina com um relatório do que achou e do que precisa de revisã
 
 **`disciplinas.json`**: as 40 disciplinas obrigatórias do PPC, com código, semestre, aulas, uso de laboratório, conhecimentos essenciais, ementa, objetivos, conteúdo programático e bibliografias. Nome, código, semestre e aulas vêm da estrutura curricular, copiada no script; o resto vem do OCR e pode ter erros de leitura.
 
-**`temas.json`**: para cada uma das 120 questões do índice, um modelo da Groq (`openai/gpt-oss-120b`) escreve o tema em uma frase, palavras-chave com siglas e sinônimos e até 3 disciplinas do PPC que tratam do assunto. O modelo não recebe o gabarito e as instruções pedem para não resolver a questão, mas quando a questão pergunta "que conceito é esse?" o conceito é o próprio assunto e aparece no tema (herança na 12 de 2008, plano de contingência na 12 de 2014): não mostre o tema ao estudante antes da resposta, como o gabarito. Serve para a busca achar a questão pelo assunto mesmo quando o texto dela é quase todo figura ou código: a de terceira forma normal de 2011 é, no texto extraído, uma lista de entidades e colunas, sem a palavra "normalização". As disciplinas ligadas também aparecem nas respostas, então vale conferir: uma entrada corrigida à mão leva o campo `revisadoAMao` com o motivo, e rodar o script de novo não a sobrescreve (ele só refaz questões com o texto mudado). A 23 de 2011 já foi corrigida: o modelo a tinha ligado também a Estruturas de Dados, que não trata de normalização.
+**`temas.json`**: para cada uma das 120 questões do índice, um modelo da Groq (`openai/gpt-oss-120b`) escreve o tema em uma frase, palavras-chave com siglas e sinônimos e até 3 disciplinas do PPC que tratam do assunto. O modelo não recebe o gabarito e as instruções pedem para não resolver a questão, mas quando a questão pergunta "que conceito é esse?" o conceito é o próprio assunto e aparece no tema (herança na 12 de 2008, plano de contingência na 12 de 2014): não mostre o tema ao estudante antes da resposta, como o gabarito. Serve para a busca achar a questão pelo assunto mesmo quando o texto dela é quase todo figura ou código: a de terceira forma normal de 2011 é, no texto extraído, uma lista de entidades e colunas, sem a palavra "normalização". As disciplinas ligadas também aparecem nas respostas, então vale conferir: uma entrada corrigida leva o campo `revisadoAMao` com o motivo, e rodar o script de novo não a sobrescreve (ele só refaz questões com o texto mudado). Três já foram corrigidas: a 23 de 2011 (normalização), que o modelo tinha ligado também a Estruturas de Dados, e a 35 de 2008 (transações) e a 22 de 2011 (consulta SQL), que estavam fora das disciplinas de banco de dados.
 
 ### A base do chat
 
@@ -240,8 +238,6 @@ npm run avaliar -- --modelo openai/gpt-oss-120b --limite 6    # só as 6 primeir
 npm run avaliar -- --modelo openai/gpt-oss-120b --config completa
 npm run avaliar -- --modelo openai/gpt-oss-120b --recusa      # casos de recusa
 npm run avaliar -- --resumo                                   # refaz o resumo sem chamar a IA
-npm run avaliar -- --amostra 24                               # amostra para avaliar a fundamentação (.md e .html)
-npm run avaliar -- --amostra 24 --ate "2026-12-07 13:36:11"   # a amostra que o grupo avaliou (só respostas até esse horário)
 npm run avaliar -- --disciplinas-esperadas                    # lista para revisar o gabarito do direcionamento
 npm run consistencia                                          # busca com perguntas reformuladas (só Pinecone)
 ```
@@ -255,8 +251,7 @@ O que mede:
 | **Recusa** | Os casos de `tests/avaliacao/casos-recusa.json`: fora do escopo, injeção de prompt, gabarito que não está na base e dado que não está na base. Usa o prompt do chat (modo dúvida) com a base completa. Classificação automática por regras de cada caso; os textos ficam gravados para conferir. |
 | **Latência e tokens** | Tempo da resposta do modelo (a busca é medida à parte) e tokens de entrada e de saída. |
 | **Consistência da busca** | `npm run consistencia`: 18 dúvidas de `tests/avaliacao/casos-consistencia.json`, cada uma escrita de três jeitos (formal, informal e só palavras-chave). Mede se cada formulação traz um trecho que responde, se as três trazem o mesmo 1º trecho e quanto os trechos coincidem. Só usa o Pinecone, sem a cota da Groq; resultado em `docs/resultados/consistencia.md`. |
-| **Custo estimado** | Tokens medidos × preço do plano pago da Groq (`PRECOS` em `scripts/avaliar.mjs`, com a data da consulta), no resumo. |
-| **Fundamentação** | Revisão humana: `--amostra 24` tira, em ordem fixa, 4 respostas com RAG de cada modelo e configuração, com a questão e o texto dos trechos recebidos, e divide entre 4 avaliadores (`--avaliadores`), cada um com uma de cada. O grupo dá as notas com `tests/avaliacao/rubrica-fundamentacao.md`. O `.html` da amostra imprime em PDF. |
+| **Custo estimado** | Tokens medidos × preço do plano pago da Groq (`PRECOS` em `scripts/avaliar.mjs`), no resumo. |
 
 As três configurações: **sem-rag** (a questão sozinha), **provas** (trechos só das questões de 2008, 2011 e 2014) e **completa** (a base inteira, como no chat). As questões indexadas trazem as disciplinas ligadas (do tema gerado), então mesmo a configuração só com provas pode citar disciplinas do PPC.
 

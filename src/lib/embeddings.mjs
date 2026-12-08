@@ -10,7 +10,7 @@ export const DIMENSOES = 768;
 export const NAMESPACE_DA_BASE = 'enade-llama';
 
 // A escala dos scores muda com o modelo e com a base: meça de novo ao mudar um dos dois
-// (tests/verificar-base.mjs). Medido em 04/12/2026, com as provas de 2008, 2011 e 2014, o PPC e a
+// (tests/verificar-base.mjs). Medido com as provas de 2008, 2011 e 2014, o PPC e a
 // portaria indexados (scripts/ingerir-base.mjs): o melhor trecho de 16 perguntas de estudo ficou
 // entre 0,27 ("LGPD e proteção de dados") e 0,53 ("questões sobre UML"); o de 6 perguntas fora do
 // tema, entre 0,12 e 0,23 ("oi, tudo bem?"). O 0,35 que veio do CultivAI deixava sem base
@@ -36,7 +36,7 @@ export async function gerarEmbeddings(textos, { tipo, apiKey, tentativas = 1, pr
         const lote = textos.slice(i, i + LOTE);
         for (let t = 1; ; t++) {
             // Sem prazo, um Pinecone travado prendia a pergunta do chat até a Vercel encerrar a
-            // função (revisão de engenharia, 03/11/2026).
+            // função (revisão de engenharia).
             let res;
             try {
                 res = await fetch('https://api.pinecone.io/embed', {

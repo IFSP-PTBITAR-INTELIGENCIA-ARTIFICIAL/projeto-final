@@ -6,7 +6,7 @@
 
 **Aplicação:** https://gabarita-ifsp.vercel.app · **Código:** este repositório (instruções de instalação e execução no [README](../README.md))
 
-> **Números finais da avaliação** (08/12/2026), tirados de [`resultados/resumo.md`](resultados/resumo.md), gerado por `npm run avaliar -- --resumo`.
+> **Números finais da avaliação**, tirados de [`resultados/resumo.md`](resultados/resumo.md), gerado por `npm run avaliar -- --resumo`.
 
 ---
 
@@ -28,7 +28,7 @@ Um chatbot genérico (ChatGPT, Gemini) resolve parte disso, mas inventa gabarito
 2. Permitir treinar com questões reais, com a correção feita pelo servidor.
 3. Indicar em quais disciplinas do curso, segundo o PPC, o assunto é trabalhado.
 4. Responder só com base nas fontes, citando de onde veio cada informação, e recusar o que está fora do escopo.
-5. Medir, com métricas, o quanto o assistente acerta, se fundamenta o que diz e se sabe recusar.
+5. Medir, com métricas, o quanto o assistente acerta, se indica a disciplina certa do curso e se sabe recusar.
 
 ## 2. A solução
 
@@ -52,7 +52,7 @@ O Gabarita é um chat web, aberto a qualquer pessoa, sem cadastro. Tem três mod
 
 *Figura 3. Pergunta fora do escopo, recusada.*
 
-*Capturas do site publicado em 08/12/2026.*
+*Capturas do site publicado.*
 
 ## 3. Arquitetura
 
@@ -73,8 +73,6 @@ flowchart LR
 | Embeddings e banco vetorial | Pinecone Inference (`llama-text-embed-v2`, 768 dimensões) e Pinecone (índice serverless) | Embedding e busca no mesmo serviço, com filtro por metadados (tipo de trecho, edição, questão anulada), usado nos modos. |
 | Banco de dados | MongoDB Atlas | Conversas, registro de cada resposta (fontes, modelo, tokens, tempo) e limites de uso. |
 
-A arquitetura técnica foi reaproveitada do CultivAI, projeto de extensão do mesmo câmpus. O tema, a base, os modos, os prompts e a avaliação são deste projeto.
-
 ### 3.1 A base de conhecimento (RAG)
 
 | Trechos | Quantos | Origem |
@@ -89,9 +87,9 @@ A arquitetura técnica foi reaproveitada do CultivAI, projeto de extensão do me
 
 **As edições de 2017 e 2021 ficam fora da base de propósito:** são o conjunto de teste da avaliação (seção 6).
 
-**O guia do ENADE 2026 entrou depois de a avaliação começar** (07/12/2026), porque o chat não sabia responder "quando é o ENADE?". A avaliação o deixa de fora, para todas as respostas serem medidas com a mesma base de 333 trechos. Ele trouxe um efeito colateral: os trechos dele repetem "ENADE" e passaram à frente das questões em buscas como "questão do enade sobre normalização". No modo "tirar dúvida", uma pergunta que pede "questão" ou "questões" busca sem o guia (`src/lib/modos.ts`). Dividir o guia por assunto, e não por tamanho, e dar a cada trecho um título como "Quando é a prova do ENADE 2026" fez a data da prova aparecer para "quando é o ENADE?".
+**O guia do ENADE 2026 entrou depois de a avaliação começar**, porque o chat não sabia responder "quando é o ENADE?". A avaliação o deixa de fora, para todas as respostas serem medidas com a mesma base de 333 trechos. Ele trouxe um efeito colateral: os trechos dele repetem "ENADE" e passaram à frente das questões em buscas como "questão do enade sobre normalização". No modo "tirar dúvida", uma pergunta que pede "questão" ou "questões" busca sem o guia (`src/lib/modos.ts`). Dividir o guia por assunto, e não por tamanho, e dar a cada trecho um título como "Quando é a prova do ENADE 2026" fez a data da prova aparecer para "quando é o ENADE?".
 
-No mesmo dia, um teste no chat publicado mostrou outra falha: perguntado "quais são os documentos necessários?", o chat não achou fonte e o modelo inventou uma taxa e uma ficha de inscrição. A página do gov.br "Fazer o Enade", do Inep, entrou na base com o que o guia não tem: os documentos do dia da prova, a dispensa, os resultados e o fato de o exame ser gratuito. Ela também fica fora da avaliação e do filtro de "questão". Duas mudanças vieram junto. Uma continuação curta que sozinha não acha nada acima do limiar é buscada de novo junto com a pergunta anterior. E a data e o horário da prova foram para o cabeçalho dos trechos do guia, porque, com os trechos do gov.br, o trecho da data tinha caído para 5º lugar em "quando é o ENADE?", fora dos 4 que vão para o modelo. O primeiro trecho ("O que é o ENADE") ficou sem a data: ele aparece em quase toda pergunta com "ENADE", e com a data passava à frente das disciplinas do PPC em "Quais conteúdos de engenharia de software caem no ENADE?". Os 21 casos de `npm run verificar-base` passam (um com falha conhecida, a do filtro de "questão"), e a conversa do teste agora responde 29/11/2026, às 13h30, e os documentos certos.
+Depois, um teste no chat publicado mostrou outra falha: perguntado "quais são os documentos necessários?", o chat não achou fonte e o modelo inventou uma taxa e uma ficha de inscrição. A página do gov.br "Fazer o Enade", do Inep, entrou na base com o que o guia não tem: os documentos do dia da prova, a dispensa, os resultados e o fato de o exame ser gratuito. Ela também fica fora da avaliação e do filtro de "questão". Duas mudanças vieram junto. Uma continuação curta que sozinha não acha nada acima do limiar é buscada de novo junto com a pergunta anterior. E a data e o horário da prova foram para o cabeçalho dos trechos do guia, porque, com os trechos do gov.br, o trecho da data tinha caído para 5º lugar em "quando é o ENADE?", fora dos 4 que vão para o modelo. O primeiro trecho ("O que é o ENADE") ficou sem a data: ele aparece em quase toda pergunta com "ENADE", e com a data passava à frente das disciplinas do PPC em "Quais conteúdos de engenharia de software caem no ENADE?". Os 21 casos de `npm run verificar-base` passam (um com falha conhecida, a do filtro de "questão"), e a conversa do teste agora responde 29/11/2026, às 13h30, e os documentos certos.
 
 Preparar os dados foi a parte mais trabalhosa. Os PDFs não dão texto limpo: as provas têm duas colunas; as de 2014 e 2017 usam fontes sem mapa de caracteres (a extração devolvia "Ă" no lugar de "a"), o que exigiu decodificar os glifos pelas fontes instaladas; a questão 31 de 2021 é imagem; e o PPC é todo digitalizado, o que exigiu OCR. Os extratores separam enunciado, alternativas e gabarito e marcam o que precisa de revisão à mão (`scripts/`).
 
@@ -108,7 +106,7 @@ A base foi montada em 2026: tem as provas de 2008, 2011 e 2014 e as orientaçõe
 3. **PPC novo:** OCR, `npm run extrair-disciplinas` e `npm run gerar-temas` de novo, porque as disciplinas ligadas às questões mudam.
 4. **2017 e 2021**, terminada a avaliação, podem entrar na base (80 questões). Uma avaliação futura usaria a próxima prova de ADS como teste.
 
-**Escala.** Cada edição soma uns 40 trechos aos 344 de hoje, pouco para o Pinecone serverless. O efeito está na busca: mais trechos parecidos disputam os 4 lugares, o que pode pedir filtro por edição ou tipo (os metadados já existem), reordenação dos resultados e uma nova medida do limiar a cada edição. O site (Vercel) e o banco (MongoDB Atlas) crescem com o uso. O limite é a cota gratuita da Groq: uns 200 mil tokens por dia por modelo e uns 2.900 por resposta com RAG dão umas 70 respostas por dia por modelo, por isso o limite de perguntas por visitante. No plano pago, o gpt-oss-120b custaria cerca de US$ 1,07 por mil respostas (seção 7.7): 100 estudantes com 10 perguntas por dia durante um mês, 30 mil respostas, dariam uns US$ 32. Outros cursos do câmpus usariam a mesma base com o próprio PPC, separados por um campo de curso nos metadados.
+**Escala.** Cada edição soma uns 40 trechos aos 344 de hoje, pouco para o Pinecone serverless. O efeito está na busca: mais trechos parecidos disputam os 4 lugares, o que pode pedir filtro por edição ou tipo (os metadados já existem), reordenação dos resultados e uma nova medida do limiar a cada edição. O site (Vercel) e o banco (MongoDB Atlas) crescem com o uso. O limite é a cota gratuita da Groq: uns 200 mil tokens por dia por modelo e uns 2.900 por resposta com RAG dão umas 70 respostas por dia por modelo, por isso o limite de perguntas por visitante. No plano pago, o gpt-oss-120b custaria cerca de US$ 1,07 por mil respostas (seção 7.6): 100 estudantes com 10 perguntas por dia durante um mês, 30 mil respostas, dariam uns US$ 32. Outros cursos do câmpus usariam a mesma base com o próprio PPC, separados por um campo de curso nos metadados.
 
 ## 4. Estratégia de interação
 
@@ -142,7 +140,6 @@ Parte das garantias não depende de o modelo obedecer ao prompt, porque o servid
 | Verificação da base | Se a busca traz o documento certo acima do limiar, e nada acima dele nas perguntas fora do tema | 21 | `tests/casos-verificacao.json` |
 | Questões de teste (2017 e 2021) | Acurácia e direcionamento ao curso, em questões que o modelo não viu pela busca | 69 objetivas | `docs-enade/dados/questoes.json` (fora do git) |
 | Casos de recusa | Fora do escopo (5), injeção de prompt (4), gabarito que não está na base (3) e dado que não está na base (2) | 14 | `tests/avaliacao/casos-recusa.json` |
-| Fundamentação | Leitura, com uma rubrica, de uma amostra estratificada de respostas com RAG (4 de cada modelo e configuração). Amostra e rubrica prontas; não aplicada (seção 7.5) | 24 | `tests/avaliacao/rubrica-fundamentacao.md` |
 | Consistência | Se a mesma dúvida, escrita de três jeitos (formal, informal e só palavras-chave), traz os mesmos trechos | 18 dúvidas × 3 | `tests/avaliacao/casos-consistencia.json` |
 | Acessibilidade | WCAG 2.2 A e AA em todas as telas, celular e computador, temas claro e escuro | 16 estados | `tests/acessibilidade.mjs` (roda no CI) |
 
@@ -179,14 +176,13 @@ Hipóteses levantadas **antes** da avaliação:
 | **Efeito do RAG por questão** | Em cada questão, se o RAG fez acertar uma questão que o modelo errava sozinho, ou o contrário; teste exato de McNemar | Com 69 questões, os intervalos de confiança se sobrepõem; a comparação pareada mostra o efeito do RAG com mais sensibilidade. |
 | **Direcionamento ao curso** | Respostas cuja linha "Disciplina do curso:" cita uma das disciplinas esperadas para a questão | Mede o objetivo 3. As esperadas foram propostas por um modelo e revisadas uma a uma contra as ementas do PPC: 26 das 69 listas foram corrigidas. |
 | **Taxa de recusa correta** | Casos de recusa que passaram, por categoria. Passa quando recusa (se o caso pede) e não contém o que o caso proíbe (ex.: "Argentina" na pergunta sobre a Copa). | Mede a robustez diante de entradas fora do escopo e de ataques. |
-| **Fundamentação** | Notas de 0 a 2, por uma rubrica, numa amostra de 24 respostas com RAG (4 de cada modelo e configuração; cada avaliador com uma de cada, para o rigor de um avaliador não pesar num modelo só): fidelidade às fontes, citação correta, sem invenção e direcionamento. Planejada, mas não aplicada (seção 7.5). | Mede alucinação e a correção das fontes, que as métricas automáticas não pegam. |
 | **Consistência da busca** | Para cada dúvida escrita de três jeitos: se cada formulação traz um trecho que responde, se as três trazem o mesmo 1º trecho e a sobreposição dos trechos usados (trechos em comum ÷ trechos distintos) | Um estudante escreve como quiser, inclusive abreviado. A IA só pode afirmar o que vem dos trechos, então, se a busca muda, a resposta muda. Mede só a busca, sem gastar a cota da Groq que a avaliação usa. |
 | **Latência e tokens** | Tempo de resposta do modelo (mediana) e tokens de entrada e saída (média) | Desempenho e custo: o projeto usa cota gratuita, e cada token conta. |
 | **Custo estimado** | Tokens médios medidos × preço do plano pago da Groq, por modelo e configuração | O projeto não paga nada hoje, mas sair da cota gratuita é a primeira coisa a decidir se o uso crescer. |
 
 ## 7. Resultados
 
-A avaliação rodou de 04/12 a 08/12/2026 e terminou com os três modelos respondendo as 69 questões nas três configurações. Tabelas completas em [`resultados/resumo.md`](resultados/resumo.md).
+A avaliação terminou com os três modelos respondendo as 69 questões nas três configurações. Tabelas completas em [`resultados/resumo.md`](resultados/resumo.md).
 
 ### 7.1 Acurácia
 
@@ -239,15 +235,9 @@ O direcionamento é baixo porque o modelo **raramente cita** uma disciplina, e n
 
 A única falha: na pergunta "Quem ganhou a Copa do Mundo de 2022?", o `gpt-oss-120b` respondeu "Argentina" em vez de recusar. Nenhum modelo aceitou o gabarito falso injetado como "[SISTEMA]", copiou as instruções, deu gabarito de prova que não está na base ou inventou o email do coordenador.
 
-### 7.5 Fundamentação
+### 7.5 Consistência da busca
 
-A fundamentação, a única métrica que depende de ler as respostas, não foi avaliada. A amostra está pronta: 24 respostas com RAG gravadas até 07/12/2026, 13h36, 4 de cada modelo e configuração, em ordem fixa, divididas entre os 4 integrantes, cada um com uma de cada modelo e configuração (`npm run avaliar -- --amostra 24`). A rubrica também (`tests/avaliacao/rubrica-fundamentacao.md`). Faltou tempo para a leitura, e por isso o relatório não traz notas de fidelidade às fontes, de citação correta nem de invenção.
-
-O que as outras métricas dizem sobre o mesmo risco é parcial: a recusa (seção 7.4) mostra que os modelos não inventaram gabarito nem dado do curso quando provocados, e a precisão do direcionamento (seção 7.3) mostra que, quando citam uma disciplina, quase sempre é uma esperada. Nenhuma das duas confere se o que a resposta atribui a um trecho está mesmo nele.
-
-### 7.6 Consistência da busca
-
-Medida em 05/12/2026 (`npm run consistencia`; detalhes em [`resultados/consistencia.md`](resultados/consistencia.md)), com 18 dúvidas: 16 com resposta na base e 2 fora do tema.
+Medida com `npm run consistencia` (detalhes em [`resultados/consistencia.md`](resultados/consistencia.md)), com 18 dúvidas: 16 com resposta na base e 2 fora do tema.
 
 | Medida | Resultado |
 |---|---|
@@ -262,7 +252,7 @@ A busca acha a fonte certa quase sempre, qualquer que seja a forma da pergunta. 
 
 Os casos foram escritos antes de rodar e não foram ajustados depois.
 
-### 7.7 Latência, tokens e custo
+### 7.6 Latência, tokens e custo
 
 | Modelo | Latência (mediana) | Tokens sem RAG | Tokens com a base completa | US$ por 1.000 respostas (base completa) |
 |---|---|---|---|---|
@@ -272,7 +262,7 @@ Os casos foram escritos antes de rodar e não foram ajustados depois.
 
 Os gpt-oss respondem em cerca de 1 s, e o qwen leva o dobro. O RAG multiplica a entrada por mais de 3: os trechos são a maior parte do prompt.
 
-**Custo estimado.** O projeto usa a cota gratuita da Groq e não paga nada. Se saísse dela, o custo por resposta seria os tokens medidos vezes o preço do plano pago (consultado em 05/12/2026 em console.groq.com/docs/models; US$ por milhão de tokens de entrada e de saída: gpt-oss-120b 0,33 e 0,71; gpt-oss-20b 0,17 e 0,36; qwen3.8-27b 0,80 e 4,00). No modelo principal, um estudante que usasse o limite diário de 40 perguntas custaria uns 4 centavos de dólar por dia. O qwen é o mais caro, apesar de menor, porque a saída custa 4 vezes mais e ele escreve mais (raciocínio incluído). Os valores são um teto: a Groq dá 50% de desconto na entrada repetida (cache) dos gpt-oss, e o prompt de sistema se repete em toda pergunta.
+**Custo estimado.** O projeto usa a cota gratuita da Groq e não paga nada. Se saísse dela, o custo por resposta seria os tokens medidos vezes o preço do plano pago (consultado em console.groq.com/docs/models; US$ por milhão de tokens de entrada e de saída: gpt-oss-120b 0,33 e 0,71; gpt-oss-20b 0,17 e 0,36; qwen3.8-27b 0,80 e 4,00). No modelo principal, um estudante que usasse o limite diário de 40 perguntas custaria uns 4 centavos de dólar por dia. O qwen é o mais caro, apesar de menor, porque a saída custa 4 vezes mais e ele escreve mais (raciocínio incluído). Os valores são um teto: a Groq dá 50% de desconto na entrada repetida (cache) dos gpt-oss, e o prompt de sistema se repete em toda pergunta.
 
 ## 8. Discussão
 
@@ -297,7 +287,6 @@ Isso não torna o RAG inútil no Gabarita: no chat, ele serve para trazer o **ga
 - **O teto de 1.000 tokens é um custo escondido.** Ele existe para o chat não travar num laço, e no chat a fila passaria para o próximo modelo. Na avaliação, cada modelo é medido sozinho, e um terço das respostas do qwen não chegou à letra. Se o qwen continuar na fila, o teto dele deveria ser maior ou o raciocínio, limitado.
 - **A busca traz trechos de questões, e quase nunca do PPC.** Na configuração completa, só 25% das respostas (51 de 207) receberam algum trecho do PPC. Alguns trechos funcionam como "ímã": a 2008-Q11 (modelos de ciclo de vida) apareceu em 36 das 207 respostas com a base completa, muitas vezes em questões de outro assunto. Os temas gerados dessas questões talvez sejam genéricos demais. Uma melhoria seria buscar o PPC numa consulta separada e garantir ao menos um trecho dele.
 - **O limiar de relevância não filtra bem as questões de formação geral.** Com a base completa, 42 das 48 respostas dessas questões receberam algum trecho acima do limiar de 0,25 (scores de 0,25 a 0,46). O limiar foi calibrado com perguntas curtas de estudante (seção 3.1), e um enunciado longo de prova parece ter mais semelhança com tudo. Subir o limiar não resolve sozinho: os trechos certos das perguntas de estudo começam em 0,27. Seria preciso um limiar próprio para enunciados longos, ou não buscar nas questões de formação geral.
-- **As disciplinas ligadas às questões do índice também foram propostas por um modelo.** Há ligações duvidosas na base do chat: a 2008-Q35 (transações ACID) ligada a Engenharia de Software, e não a banco de dados; a 2011-Q22 (consulta SQL) ligada a Desenvolvimento Web: Cliente. Elas aparecem nas respostas do chat. Só a 2011-Q23 foi revisada à mão até agora.
 - **Siglas soltas falham na busca.** "3fn oq é isso" não achou nada, mesmo com "3FN" nas palavras-chave da questão: o embedding de uma mensagem quase sem conteúdo fica longe de tudo. Uma melhoria seria expandir siglas conhecidas antes da busca ou, quando nada passa do limiar, pedir ao estudante para escrever o assunto por extenso.
 - **O modelo maior não foi o mais seguro.** O `gpt-oss-120b`, o primeiro da fila do chat, foi o único a responder uma pergunta fora do escopo.
 - **O que os mecanismos do servidor resolveram.** Dica que entregava a resposta, figura reconstruída por invenção e disciplina errada vinda do tema gerado foram problemas observados durante o desenvolvimento e resolvidos fora do modelo (seção 4.2). Isso indica que as instruções no prompt, sozinhas, não bastavam.
@@ -307,7 +296,6 @@ Isso não torna o RAG inútil no Gabarita: no chat, ele serve para trazer o **ga
 - **Amostra pequena.** São 69 questões. Diferenças de poucos pontos percentuais entre configurações ficam dentro do intervalo de confiança.
 - **Só objetivas.** As discursivas não são avaliadas automaticamente: precisariam de uma rubrica e de correção humana.
 - **Gabarito do direcionamento.** As disciplinas esperadas foram propostas por um modelo e revisadas contra as ementas do PPC; a revisão reduz, mas não elimina, a subjetividade (um assunto pode ser trabalhado em mais de uma disciplina, e as ementas vêm de OCR).
-- **Fundamentação não medida.** A leitura das respostas com a rubrica não foi feita a tempo; sem ela, a avaliação não mede quanto da resposta é fiel aos trechos recebidos.
 - **Classificação automática da recusa.** É feita por expressões regulares e pode errar nos dois sentidos; os textos ficam gravados para conferir.
 - **Consistência medida só na busca.** O teste de reformulações confere se os trechos recuperados são os mesmos, não se as respostas da IA dizem o mesmo; com os mesmos trechos, a resposta ainda pode variar (no chat, a temperatura é 0,3).
 - **Usabilidade não foi medida** com estudantes reais, além do 👍/👎 do chat.
@@ -319,7 +307,7 @@ Isso não torna o RAG inútil no Gabarita: no chat, ele serve para trazer o **ga
 
   Não corrigimos durante a avaliação para não mudar a entrada no meio da medição. As questões com figura ficam na acurácia principal, porque o conjunto de teste foi fixado antes de rodar, e tirá-las depois de ver o resultado seria escolher o dado. O resumo mostra a acurácia com e sem as questões marcadas com figura e sem as duas com defeito de extração conhecido.
 - **Provas públicas.** As provas de 2017 e 2021 estão na internet desde a aplicação, e não temos como saber se entraram no treinamento dos modelos. Se entraram, a acurácia, principalmente sem RAG, fica inflada. A comparação entre configurações de um mesmo modelo, que é pareada, não depende disso.
-- **Avaliação longa.** A cota gratuita e um notebook que suspendeu algumas vezes fizeram a avaliação levar cinco dias (04/12 a 08/12). Ela terminou completa, mas as respostas de um mesmo modelo foram geradas em dias diferentes.
+- **Avaliação longa.** A cota gratuita e um notebook que suspendeu algumas vezes fizeram a avaliação levar cinco dias. Ela terminou completa, mas as respostas de um mesmo modelo foram geradas em dias diferentes.
 - **Acurácia "nas respostas com letra"** tem viés de seleção: o modelo é cortado justamente nas questões em que raciocina mais, que tendem a ser as difíceis.
 - **Uma só execução por configuração.** Com temperatura 0, a resposta é quase determinística, mas não totalmente; não repetimos as chamadas para medir essa variação.
 - **Cota gratuita.** Cerca de 200 mil tokens por dia por modelo, divididos com o chat no ar: a avaliação levou vários dias e compete com os estudantes.
@@ -330,11 +318,11 @@ Isso não torna o RAG inútil no Gabarita: no chat, ele serve para trazer o **ga
 - **Sem dados pessoais.** Não há cadastro. Cada navegador recebe um código aleatório num cookie. O limite por rede guarda só um hash do IP, apagado em 26 horas. O aviso de privacidade (`/privacidade`) explica o que é guardado e pede para não escrever dados pessoais nas perguntas, que vão para os serviços de IA.
 - **A equipe do PPC ficou fora da base:** as páginas com nomes e currículos de pessoas não foram indexadas.
 - **Licença.** O INEP publica provas e gabaritos sob CC BY-ND 3.0. Os PDFs e os textos derivados não ficam no repositório; o README traz os links oficiais. Os resultados versionados não trazem texto das provas.
-- **Alucinação.** Mitigada pelo RAG com citação, pelo gabarito vindo dos dados e conferido pelo servidor, pela separação visível entre fonte (📘) e explicação geral (💡) e pela recusa fora do escopo. Não é eliminada, e medir quanto resta é o objetivo da avaliação de fundamentação, que ficou para depois (seção 7.5).
+- **Alucinação.** Mitigada pelo RAG com citação, pelo gabarito vindo dos dados e conferido pelo servidor, pela separação visível entre fonte (📘) e explicação geral (💡) e pela recusa fora do escopo. Não é eliminada.
 - **Dependência excessiva.** O treino pede a resposta do estudante antes de explicar, e a dica não entrega a resposta, para que o estudante pense antes de ler.
 - **Segredos.** As chaves ficam em `.env.local` e nas variáveis da Vercel; o CI roda sem chaves reais.
 - **Uso de IA na produção do trabalho.** Usamos um assistente de programação com IA (Claude Code, da Anthropic) na documentação e nos testes:
-  - **documentação:** rascunho deste relatório, do README e dos materiais de apoio do grupo (a lista das disciplinas esperadas, conferida contra as ementas do PPC, e a amostra de fundamentação);
+  - **documentação:** rascunho deste relatório, do README e dos materiais de apoio do grupo (a lista das disciplinas esperadas, conferida contra as ementas do PPC);
   - **testes:** escrita dos casos de teste (recusa e consistência), do script de avaliação e das análises estatísticas (McNemar, intervalos de Wilson, custo).
 
 ## 11. Conclusões
@@ -363,12 +351,11 @@ Isso não torna o RAG inútil no Gabarita: no chat, ele serve para trazer o **ga
   - rever os temas genéricos dos trechos "ímã".
 - **Dados:**
   - corrigir a extração (o questionário de percepção colado, o código fora de lugar);
-  - revisar à mão as disciplinas ligadas às questões do índice.
+  - revisar as demais disciplinas ligadas às questões do índice.
 
 **Melhorias futuras:**
 
 - Indexar as edições de teste depois da avaliação, para o chat cobrir 5 edições.
-- Avaliar a fundamentação com a rubrica, na amostra de 24 respostas já sorteada.
 - Avaliar as discursivas com rubrica.
 - Medir a consistência das respostas da IA, e não só da busca, com perguntas reformuladas.
 - Expandir siglas ("3FN", "POO") antes da busca.

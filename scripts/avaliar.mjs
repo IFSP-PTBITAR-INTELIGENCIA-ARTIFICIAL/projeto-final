@@ -55,7 +55,7 @@ const CONFIGS = {
     'sem-rag': null,
     provas: { tipo: { $eq: 'questao' } },
     // A base como estava quando a avaliação começou: o guia do ENADE 2026 entrou no meio dela
-    // (07/12/2026) e fica de fora, para todas as respostas serem medidas com a mesma base.
+    // e fica de fora, para todas as respostas serem medidas com a mesma base.
     completa: { tipo: { $ne: 'guia' } },
 };
 
@@ -96,7 +96,7 @@ const gravar = (linha) => fs.appendFileSync(RESPOSTAS, JSON.stringify(linha) + '
 // ---------------------------------------------------------------------------------------------
 
 // Preço do plano pago da Groq, em dólares por milhão de tokens (entrada, saída), para estimar o
-// custo se o projeto saísse da cota gratuita. Consultado em 05/12/2026 em
+// custo se o projeto saísse da cota gratuita. Consultado em
 // https://console.groq.com/docs/models. O raciocínio dos modelos conta como saída. Não considera o
 // desconto de 50% da Groq para a entrada em cache (só nos gpt-oss): é um teto.
 const PRECOS = {
@@ -104,10 +104,9 @@ const PRECOS = {
     'openai/gpt-oss-20b': [0.17, 0.36],
     'qwen/qwen3.8-27b': [0.80, 4.00],
 };
-const PRECOS_CONSULTADOS_EM = '05/12/2026';
 
-// Questões de teste que chegam ao modelo com o texto errado, achadas na revisão da amostra de
-// fundamentação (07/12/2026). Não saem da acurácia principal; o resumo mostra o resultado sem elas.
+// Questões de teste que chegam ao modelo com o texto errado, achadas ao conferir as
+// respostas. Não saem da acurácia principal; o resumo mostra o resultado sem elas.
 const DEFEITOS_DE_EXTRACAO = {
     '2017-Q33': 'as linhas 02 a 11 do código da questão foram coladas na alternativa E',
     '2021-Q35': 'o questionário de percepção da prova veio colado no fim, e os símbolos lógicos, trocados',
@@ -158,7 +157,7 @@ function resumir() {
     const partes = [
         '# Avaliação do Gabarita nas edições de teste (2017 e 2021)',
         '',
-        `Gerado por \`npm run avaliar -- --resumo\` em ${new Date().toLocaleString('pt-BR', { timeZone: 'America/Sao_Paulo' })}. Uma linha por resposta, sem o texto, em \`resultados.csv\`; os textos ficam fora do git (\`${RESPOSTAS}\`), porque trazem trechos das provas.`,
+        `Gerado por \`npm run avaliar -- --resumo\`. Uma linha por resposta, sem o texto, em \`resultados.csv\`; os textos ficam fora do git (\`${RESPOSTAS}\`), porque trazem trechos das provas.`,
         '',
         '## Acurácia nas questões objetivas',
         '',
@@ -259,7 +258,7 @@ function resumir() {
     }
     if (custos.length) {
         partes.push('', '### Custo estimado no plano pago da Groq', '',
-            `Tokens médios por resposta, medidos, vezes o preço de cada modelo (US$ por milhão de tokens de entrada e de saída: ${Object.entries(PRECOS).map(([m, [e, s]]) => `${m.split('/')[1]} ${num(e, 2)} e ${num(s, 2)}`).join('; ')}; consultado em ${PRECOS_CONSULTADOS_EM} em console.groq.com/docs/models). O raciocínio do modelo conta como saída. É um teto: a Groq dá 50% de desconto na entrada repetida (cache) dos gpt-oss. O projeto usa a cota gratuita e não paga nada; isto estima o custo se saísse dela. A última coluna é um estudante que usa o limite diário do chat, 40 perguntas (\`RATE_LIMIT_PER_DAY\`). O prompt da avaliação não é o do chat, mas os tokens são parecidos: o chat gasta uns 2.400 por resposta com a base completa (\`npm run relatorio-chat\`).`, '',
+            `Tokens médios por resposta, medidos, vezes o preço de cada modelo (US$ por milhão de tokens de entrada e de saída: ${Object.entries(PRECOS).map(([m, [e, s]]) => `${m.split('/')[1]} ${num(e, 2)} e ${num(s, 2)}`).join('; ')}; consultado em console.groq.com/docs/models). O raciocínio do modelo conta como saída. É um teto: a Groq dá 50% de desconto na entrada repetida (cache) dos gpt-oss. O projeto usa a cota gratuita e não paga nada; isto estima o custo se saísse dela. A última coluna é um estudante que usa o limite diário do chat, 40 perguntas (\`RATE_LIMIT_PER_DAY\`). O prompt da avaliação não é o do chat, mas os tokens são parecidos: o chat gasta uns 2.400 por resposta com a base completa (\`npm run relatorio-chat\`).`, '',
             '| Modelo | Config. | Tokens de entrada | Tokens de saída | US$ por 1.000 respostas | US$ por estudante no limite do dia (40 respostas) |', '|---|---|---|---|---|---|', ...custos);
     }
 
@@ -296,7 +295,7 @@ function resumir() {
 // o enunciado e o texto dos trechos que o modelo recebeu, para conferir a fidelidade sem abrir
 // outro arquivo. Sai em .md e em .html (para imprimir em PDF e dividir entre os avaliadores).
 const RUBRICA = ['Fidelidade às fontes', 'Citação correta', 'Sem invenção', 'Direcionamento ao curso'];
-// --ate "2026-12-07 13:36:11": só as respostas gravadas até esse horário (de Brasília). A avaliação
+// --ate "AAAA-MM-DD HH:MM:SS": só as respostas gravadas até esse horário (de Brasília). A avaliação
 // continua gravando depois que a amostra sai; sem isso, gerar de novo daria outra amostra.
 async function amostrar(n, avaliadores, ate) {
     const candidatas = respostasGravadas().filter((l) => l.tipo === 'resolucao' && l.config !== 'sem-rag' && l.texto && l.trechos?.length && (!ate || l.em <= ate));
