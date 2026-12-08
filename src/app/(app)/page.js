@@ -30,7 +30,7 @@ const PASSOS = [
 
 const PERGUNTAS = [
   { p: "De onde vêm as respostas?", r: "De documentos indexados: provas e gabaritos de edições anteriores do ENADE (documentos públicos do INEP) e o Projeto Pedagógico do Curso (PPC). A alternativa correta vem sempre do gabarito oficial, e não da opinião da IA." },
-  { p: "Até que ano vão as informações?", r: "Até o ENADE 2026. A base tem as provas e os gabaritos de 2008, 2011 e 2014, o PPC do curso, as diretrizes da prova de ADS (Portaria INEP nº 169/2026) e as orientações do ENADE 2026 (o guia do IFSP e a página do gov.br). Provas, datas e regras das edições depois de 2026 ainda não estão na base: confira sempre o site do INEP." },
+  { p: "Até que ano vão as informações?", r: "A base foi montada em 2026. Tem as provas e os gabaritos de 2008, 2011 e 2014, o PPC do curso, as diretrizes da prova de ADS (Portaria INEP nº 169/2026) e as orientações do ENADE 2026 (o guia do IFSP e a página do gov.br). A prova de 2026, aplicada em 29/11/2026, ainda não está na base, nem as datas e regras das edições seguintes: confira sempre o site do INEP." },
   { p: "O assistente garante a minha nota?", r: "Não. Ele é um apoio ao estudo e pode errar. Confira sempre a fonte e o gabarito mostrados em cada resposta." },
   { p: "O assistente cria questões novas?", r: "Não. Ele usa só questões reais de provas anteriores, porque não haveria gabarito confiável para questões inventadas." },
   { p: "Preciso criar uma conta?", r: "Não. O assistente é aberto a todos. As suas conversas ficam guardadas neste navegador, para você voltar a elas depois." },
@@ -114,8 +114,9 @@ export default function Inicio() {
             assistente acerta, se fundamenta o que diz nas fontes e se sabe recusar o que está fora delas.
           </p>
           <p>
-            A base foi montada em 2026 e vai <strong>até o ENADE 2026</strong>. Cada nova edição (prova, gabarito e
-            orientações) entra pelos mesmos scripts, sem mudar o código do assistente.
+            A base foi montada em 2026: tem as <strong>provas de 2008, 2011 e 2014</strong> e as orientações do ENADE 2026. A prova
+            de 2026 ainda não está na base. Cada nova prova e as orientações de cada ano entram pelos mesmos scripts, sem
+            mudar o código do assistente.
           </p>
           <p>
             É um <strong>apoio ao estudo</strong>: não substitui as aulas, os professores nem a leitura das fontes.
