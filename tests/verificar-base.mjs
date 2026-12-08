@@ -112,7 +112,7 @@ for (const r of resultados.filter((x) => x.situacao !== 'passou')) {
         const certo = r.caso.foraDoTema ? m.score < limiarScore
             : r.caso.trechoEsperado ? m.id === r.caso.trechoEsperado
                 : r.caso.fontesAceitas.includes(String(m.metadata?.fonte));
-        console.log(`${certo ? '  ok ' : '  !! '}${m.score.toFixed(4)}  ${m.id}  ${m.metadata?.rotulo ?? m.metadata?.fonte}  (p. ${m.metadata?.pagina ?? '?'})`);
+        console.log(`${certo ? '  ok ' : '  !! '}${m.score.toFixed(4)}  ${m.id}  ${m.metadata?.rotulo ?? m.metadata?.fonte}${m.metadata?.pagina ? `  (p. ${m.metadata.pagina})` : ''}`);
     }
     if (r.caso.falhaConhecida) console.log(`  falha conhecida: ${r.caso.falhaConhecida}`);
 }
