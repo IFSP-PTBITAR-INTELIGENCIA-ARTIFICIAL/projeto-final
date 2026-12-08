@@ -8,7 +8,7 @@ Projeto final da disciplina de Inteligência Artificial (PTBITAR) do IFSP Câmpu
 - treina com questões reais e confere a resposta com o **gabarito oficial** (que vem dos dados, e não da opinião do modelo);
 - indica em quais disciplinas do curso, segundo o PPC, o conteúdo é trabalhado.
 
-As respostas se baseiam em documentos indexados (RAG): provas e gabaritos anteriores do ENADE e o Projeto Pedagógico do Curso. O projeto também mede, com métricas, o quanto o assistente acerta, se fundamenta o que diz nas fontes e se sabe recusar o que está fora delas.
+As respostas se baseiam em documentos indexados (RAG): provas e gabaritos anteriores do ENADE e o Projeto Pedagógico do Curso. O projeto também mede, com métricas, o quanto o assistente acerta, se indica a disciplina certa do curso e se sabe recusar o que está fora das fontes.
 
 A arquitetura técnica foi reaproveitada do [CultivAI](https://github.com/Grupo-CultivAI/prototipo), projeto de extensão do mesmo câmpus. O tema, a base de documentos, os objetivos e a avaliação são novos.
 
@@ -29,7 +29,7 @@ A base está indexada (ver [A base do chat](#a-base-do-chat)): as 120 questões 
 
 O chat tem três modos (ver [Os modos do chat](#os-modos-do-chat)): tirar dúvida, explicar uma questão e treinar com questões reais.
 
-A avaliação completa já rodou nos três modelos (ver [Avaliação](#avaliação) e `docs/resultados/resumo.md`): acurácia, direcionamento ao curso, recusa, latência e tokens nas edições de teste (2017 e 2021), que ficam fora da base. Ainda falta **revisar** as disciplinas esperadas de cada questão de teste (o gabarito do direcionamento, um rascunho gerado por IA; 17 das 69 já revisadas) e avaliar a amostra de fundamentação com a rubrica.
+A avaliação completa já rodou nos três modelos (ver [Avaliação](#avaliação) e `docs/resultados/resumo.md`): acurácia, direcionamento ao curso, recusa, latência e tokens nas edições de teste (2017 e 2021), que ficam fora da base. As disciplinas esperadas de cada questão de teste (o gabarito do direcionamento) foram revisadas contra as ementas do PPC. A fundamentação, que depende de ler uma amostra de respostas com uma rubrica, não chegou a ser avaliada: a amostra e a rubrica estão prontas.
 
 A base foi montada em 2026: tem as provas de 2008, 2011 e 2014 e as orientações do ENADE 2026, mas não a prova de 2026, aplicada em 29/11/2026. Ela e as edições seguintes entram pelos mesmos scripts, sem mudar o código (ver [Atualizar a base para as próximas edições](#atualizar-a-base-para-as-próximas-edições)).
 

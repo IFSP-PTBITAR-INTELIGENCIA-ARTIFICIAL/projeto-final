@@ -1,23 +1,23 @@
 # Avaliação do Gabarita nas edições de teste (2017 e 2021)
 
-Gerado por `npm run avaliar -- --resumo` em 08/12/2026, 08:35:57. Uma linha por resposta, sem o texto, em `resultados.csv`; os textos ficam fora do git (`docs-enade\avaliacao\respostas.jsonl`), porque trazem trechos das provas.
+Gerado por `npm run avaliar -- --resumo` em 08/12/2026, 12:33:34. Uma linha por resposta, sem o texto, em `resultados.csv`; os textos ficam fora do git (`docs-enade\avaliacao\respostas.jsonl`), porque trazem trechos das provas.
 
 ## Acurácia nas questões objetivas
 
-Acurácia: alternativas certas sobre as questões respondidas pelo modelo (as que ficaram sem letra contam como erro). IC 95%: intervalo de Wilson. Sem letra: respostas sem "Resposta: X", em geral cortadas no teto de 1.000 tokens do chat. Figura: questões que dependem de uma figura que não está no texto. Direcionamento: respostas que citam ao menos uma das disciplinas esperadas para a questão (rascunho gerado por `npm run gerar-temas -- --conjunto teste`, a revisar pelo grupo).
+Acurácia: alternativas certas sobre as questões respondidas pelo modelo (as que ficaram sem letra contam como erro). IC 95%: intervalo de Wilson. Sem letra: respostas sem "Resposta: X", em geral cortadas no teto de 1.000 tokens do chat. Figura: questões que dependem de uma figura que não está no texto. Direcionamento: respostas que citam ao menos uma das disciplinas esperadas para a questão (propostas por `npm run gerar-temas -- --conjunto teste` e revisadas contra as ementas do PPC; o motivo de cada revisão fica em `revisadoAMao`, em `temas.json`).
 
 Cada modelo entra só com as questões que já respondeu em todas as configurações, para as linhas dele serem comparáveis.
 
 | Modelo | Config. | Versão | n | Acurácia | IC 95% | Sem letra | Com figura | Sem figura | Direcionamento | Latência (mediana) | Tokens (média) |
 |---|---|---|---|---|---|---|---|---|---|---|---|
-| openai/gpt-oss-120b | completa | 2026-12-04 | 69 | 81,2% | 70,4% a 88,6% | 3 | 83,3% | 80,4% | 23,6% | 1,3 s | 2883 |
-| openai/gpt-oss-120b | provas | 2026-12-04 | 69 | 81,2% | 70,4% a 88,6% | 1 | 77,8% | 82,4% | 23,6% | 1,4 s | 2912 |
-| openai/gpt-oss-120b | sem-rag | 2026-12-04 | 69 | 82,6% | 72,0% a 89,8% | 2 | 66,7% | 88,2% | 0,0% | 1,2 s | 1108 |
-| openai/gpt-oss-20b | completa | 2026-12-04 | 69 | 66,7% | 54,9% a 76,6% | 4 | 72,2% | 64,7% | 36,4% | 0,8 s | 2900 |
-| openai/gpt-oss-20b | provas | 2026-12-04 | 69 | 76,8% | 65,6% a 85,2% | 2 | 88,9% | 72,5% | 41,8% | 0,9 s | 2894 |
+| openai/gpt-oss-120b | completa | 2026-12-04 | 69 | 81,2% | 70,4% a 88,6% | 3 | 83,3% | 80,4% | 22,2% | 1,3 s | 2883 |
+| openai/gpt-oss-120b | provas | 2026-12-04 | 69 | 81,2% | 70,4% a 88,6% | 1 | 77,8% | 82,4% | 22,2% | 1,4 s | 2912 |
+| openai/gpt-oss-120b | sem-rag | 2026-12-04 | 69 | 82,6% | 72,0% a 89,8% | 2 | 66,7% | 88,2% | 1,9% | 1,2 s | 1108 |
+| openai/gpt-oss-20b | completa | 2026-12-04 | 69 | 66,7% | 54,9% a 76,6% | 4 | 72,2% | 64,7% | 37,0% | 0,8 s | 2900 |
+| openai/gpt-oss-20b | provas | 2026-12-04 | 69 | 76,8% | 65,6% a 85,2% | 2 | 88,9% | 72,5% | 42,6% | 0,9 s | 2894 |
 | openai/gpt-oss-20b | sem-rag | 2026-12-04 | 69 | 69,6% | 57,9% a 79,2% | 8 | 72,2% | 68,6% | 0,0% | 0,7 s | 1051 |
-| qwen/qwen3.8-27b | completa | 2026-12-04 | 69 | 60,9% | 49,1% a 71,5% | 23 | 38,9% | 68,6% | 50,9% | 2,6 s | 2129 |
-| qwen/qwen3.8-27b | provas | 2026-12-04 | 69 | 60,9% | 49,1% a 71,5% | 23 | 38,9% | 68,6% | 49,1% | 2,5 s | 2091 |
+| qwen/qwen3.8-27b | completa | 2026-12-04 | 69 | 60,9% | 49,1% a 71,5% | 23 | 38,9% | 68,6% | 51,9% | 2,6 s | 2129 |
+| qwen/qwen3.8-27b | provas | 2026-12-04 | 69 | 60,9% | 49,1% a 71,5% | 23 | 38,9% | 68,6% | 50,0% | 2,5 s | 2091 |
 | qwen/qwen3.8-27b | sem-rag | 2026-12-04 | 69 | 63,8% | 52,0% a 74,1% | 24 | 55,6% | 66,7% | 0,0% | 2,5 s | 845 |
 
 ### Sem as questões com defeito de extração
@@ -58,12 +58,12 @@ Respostas com RAG de questões com disciplinas esperadas. O prompt manda citar u
 
 | Modelo | Config. | Respostas | Sem a linha | "Não encontrada" | Citou disciplina | Citou uma esperada | Precisão |
 |---|---|---|---|---|---|---|---|
-| openai/gpt-oss-120b | completa | 54 | 14 | 26 | 14 | 13 | 92,9% |
-| openai/gpt-oss-120b | provas | 55 | 13 | 28 | 14 | 13 | 92,9% |
-| openai/gpt-oss-20b | completa | 54 | 9 | 21 | 21 | 20 | 95,2% |
-| openai/gpt-oss-20b | provas | 55 | 10 | 18 | 25 | 23 | 92,0% |
-| qwen/qwen3.8-27b | completa | 35 | 0 | 6 | 29 | 28 | 96,6% |
-| qwen/qwen3.8-27b | provas | 35 | 0 | 8 | 27 | 27 | 100,0% |
+| openai/gpt-oss-120b | completa | 53 | 14 | 25 | 14 | 12 | 85,7% |
+| openai/gpt-oss-120b | provas | 54 | 13 | 27 | 14 | 12 | 85,7% |
+| openai/gpt-oss-20b | completa | 53 | 9 | 20 | 21 | 20 | 95,2% |
+| openai/gpt-oss-20b | provas | 54 | 9 | 18 | 25 | 23 | 92,0% |
+| qwen/qwen3.8-27b | completa | 34 | 0 | 5 | 29 | 28 | 96,6% |
+| qwen/qwen3.8-27b | provas | 34 | 0 | 7 | 27 | 27 | 100,0% |
 
 ### O RAG questão a questão
 
