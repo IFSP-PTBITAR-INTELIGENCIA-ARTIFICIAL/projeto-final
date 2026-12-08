@@ -72,11 +72,14 @@ A arquitetura técnica foi reaproveitada do CultivAI, projeto de extensão do me
 | Resto do PPC (perfil do egresso, objetivos, estágio...) | 166 | PPC |
 | Diretrizes da prova de ADS | 6 | Portaria INEP nº 169/2026 |
 | Datas e regras do ENADE 2026 (questionário, dia da prova, dispensa), um trecho por assunto | 9 | Guia orientativo do IFSP para os concluintes, recebido do professor |
-| **Total** | **342** | |
+| Documentos do dia da prova, dispensa, resultados e gabaritos | 2 | Página do gov.br "Fazer o Enade", do Inep |
+| **Total** | **344** | |
 
 **As edições de 2017 e 2021 ficam fora da base de propósito:** são o conjunto de teste da avaliação (seção 6).
 
 **O guia do ENADE 2026 entrou depois de a avaliação começar** (07/12/2026), porque o chat não sabia responder "quando é o ENADE?". A avaliação o deixa de fora, para todas as respostas serem medidas com a mesma base de 333 trechos. Ele trouxe um efeito colateral: os trechos dele repetem "ENADE" e passaram à frente das questões em buscas como "questão do enade sobre normalização". No modo "tirar dúvida", uma pergunta que pede "questão" ou "questões" busca sem o guia (`src/lib/modos.ts`). Dividir o guia por assunto, e não por tamanho, e dar a cada trecho um título como "Quando é a prova do ENADE 2026" fez a data da prova aparecer para "quando é o ENADE?".
+
+No mesmo dia, um teste no chat publicado mostrou outra falha: perguntado "quais são os documentos necessários?", o chat não achou fonte e o modelo inventou uma taxa e uma ficha de inscrição. A página do gov.br "Fazer o Enade", do Inep, entrou na base com o que o guia não tem: os documentos do dia da prova, a dispensa, os resultados e o fato de o exame ser gratuito. Ela também fica fora da avaliação e do filtro de "questão". Duas mudanças vieram junto. Uma continuação curta que sozinha não acha nada acima do limiar é buscada de novo junto com a pergunta anterior. E a data e o horário da prova foram para o cabeçalho dos trechos do guia, porque, com os trechos do gov.br, o trecho da data tinha caído para 5º lugar em "quando é o ENADE?", fora dos 4 que vão para o modelo. O primeiro trecho ("O que é o ENADE") ficou sem a data: ele aparece em quase toda pergunta com "ENADE", e com a data passava à frente das disciplinas do PPC em "Quais conteúdos de engenharia de software caem no ENADE?". Os 21 casos de `npm run verificar-base` passam (um com falha conhecida, a do filtro de "questão"), e a conversa do teste agora responde 29/11/2026, às 13h30, e os documentos certos.
 
 Preparar os dados foi a parte mais trabalhosa. Os PDFs não dão texto limpo: as provas têm duas colunas; as de 2014 e 2017 usam fontes sem mapa de caracteres (a extração devolvia "Ă" no lugar de "a"), o que exigiu decodificar os glifos pelas fontes instaladas; a questão 31 de 2021 é imagem; e o PPC é todo digitalizado, o que exigiu OCR. Os extratores separam enunciado, alternativas e gabarito e marcam o que precisa de revisão à mão (`scripts/`).
 

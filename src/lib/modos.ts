@@ -88,9 +88,20 @@ const PEDE_QUESTOES = /\bquest(ão|ões|ao|oes)\b/i;
 const SEM_O_GUIA = { tipo: { $ne: 'guia' } };
 
 async function planoDaDuvida({ pergunta, perguntaAnterior, cfg }: Pedido): Promise<Plano> {
-    const texto = textoParaBusca(pergunta, perguntaAnterior);
-    const filtro = PEDE_QUESTOES.test(texto) ? SEM_O_GUIA : undefined;
-    const { trechos, maiorScore, falha } = await buscarTrechos(texto, cfg, { quantos: TRECHOS_NO_CONTEXTO, buscados: TRECHOS_BUSCADOS, filtro });
+    const buscar = (texto: string) => buscarTrechos(texto, cfg, {
+        quantos: TRECHOS_NO_CONTEXTO, buscados: TRECHOS_BUSCADOS, filtro: PEDE_QUESTOES.test(texto) ? SEM_O_GUIA : undefined,
+    });
+    let texto = textoParaBusca(pergunta, perguntaAnterior);
+    let resultado = await buscar(texto);
+    // Uma continuação mais longa que 4 palavras e sem "e"/"mas" no começo ("quais são os documentos
+    // necessários?", depois de "quando é o enade?") não acha nada sozinha. Sem nenhum trecho, a
+    // busca tenta de novo junto com a pergunta anterior.
+    if (!resultado.trechos.length && !resultado.falha && perguntaAnterior && texto === pergunta) {
+        const junto = `${perguntaAnterior}\n${pergunta}`;
+        const deNovo = await buscar(junto);
+        if (deNovo.trechos.length) [texto, resultado] = [junto, deNovo];
+    }
+    const { trechos, maiorScore, falha } = resultado;
     return { tarefa: 'duvida', trechos, busca: { texto, maiorScore, falha } };
 }
 

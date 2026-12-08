@@ -74,20 +74,34 @@
     },
     {
       "pergunta": "quando é o enade?",
-      "fontesAceitas": ["Guia-Enade-2026-concluintes-IFSP.pdf"],
-      "observacao": "pergunta que o chat não soube responder antes de o guia do IFSP entrar na base (07/12/2026)"
+      "fontesAceitas": ["Guia-Enade-2026-concluintes-IFSP.pdf", "govbr-fazer-o-enade.txt"],
+      "observacao": "pergunta que o chat não soube responder antes de o guia do IFSP entrar na base (07/12/2026); a data vai no cabeçalho de todo trecho do guia"
     },
     {
       "pergunta": "até quando posso responder o questionário do estudante",
-      "fontesAceitas": ["Guia-Enade-2026-concluintes-IFSP.pdf"]
+      "fontesAceitas": ["Guia-Enade-2026-concluintes-IFSP.pdf", "govbr-fazer-o-enade.txt"]
     },
     {
       "pergunta": "o que levar no dia da prova do enade",
-      "fontesAceitas": ["Guia-Enade-2026-concluintes-IFSP.pdf"]
+      "fontesAceitas": ["Guia-Enade-2026-concluintes-IFSP.pdf", "govbr-fazer-o-enade.txt"]
     },
     {
       "pergunta": "faltei na prova do enade, e agora?",
-      "fontesAceitas": ["Guia-Enade-2026-concluintes-IFSP.pdf"]
+      "fontesAceitas": ["Guia-Enade-2026-concluintes-IFSP.pdf", "govbr-fazer-o-enade.txt"]
+    },
+    {
+      "pergunta": "quais documentos preciso levar no dia da prova do enade",
+      "fontesAceitas": ["Guia-Enade-2026-concluintes-IFSP.pdf", "govbr-fazer-o-enade.txt"],
+      "observacao": "sem fonte, o chat inventou taxa de inscrição e ficha de inscrição (07/12/2026)"
+    },
+    {
+      "pergunta": "o enade é pago?",
+      "fontesAceitas": ["govbr-fazer-o-enade.txt", "Guia-Enade-2026-concluintes-IFSP.pdf"],
+      "observacao": "a página do gov.br diz que o serviço é gratuito"
+    },
+    {
+      "pergunta": "quando sai o resultado do enade",
+      "fontesAceitas": ["govbr-fazer-o-enade.txt", "Guia-Enade-2026-concluintes-IFSP.pdf"]
     }
   ]
 }

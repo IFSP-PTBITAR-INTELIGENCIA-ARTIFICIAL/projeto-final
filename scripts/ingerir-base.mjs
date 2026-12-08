@@ -26,6 +26,8 @@
 //   5. O guia orientativo do IFSP para os concluintes do ENADE 2026 (datas, questionário, dia da
 //      prova, dispensa), recebido do professor, um trecho por assunto. A avaliação não o
 //      usa (scripts/avaliar.mjs): ele entrou depois de a avaliação começar.
+//   6. A página do gov.br sobre o ENADE, do Inep (etapas, documentos, dispensa, resultados), um
+//      trecho por etapa, com o mesmo tipo do guia.
 //
 // Cada trecho tem um id fixo (questao-2014-Q12, disciplina-PTBEDDA, ppc-012, portaria-169-03,
 // guia-enade-2026-02).
@@ -205,16 +207,17 @@ const QUADRO_DO_GUIA = 'Cronograma para solicitação de atendimento especializa
     + 'preenchimento do Questionário do Estudante, pelo estudante concluinte, de 01/06 a 29/11/2026.';
 
 // Um trecho por assunto do guia, e não por tamanho: com trechos de 1.200 caracteres, a data da
-// prova ficava junto de outros assuntos e "quando é o ENADE?" trazia a definição do exame. Cada
-// assunto começa no texto indicado, na ordem do PDF.
+// prova ficava junto de outros assuntos e "quando é o ENADE?" trazia a definição do exame. A data
+// fica num trecho curto, só dela, pelo mesmo motivo. Cada assunto começa no texto indicado, na
+// ordem do PDF.
 const SECOES_DO_GUIA = [
     ['O que é o ENADE, se é obrigatório e quem faz a inscrição', 'O que é ENADE?'],
     ['Quem deve fazer o ENADE (ingressantes e concluintes)', 'Quais alunos devem realizar o Enade?'],
     ['Etapas obrigatórias e Questionário do Estudante: até quando responder e como acessar', 'Quais são as etapas obrigatórias do Enade?'],
     ['Prazos do atendimento especializado e do nome social', QUADRO_DO_GUIA.slice(0, 40)],
     ['Como é a prova do ENADE: quantas questões e o que avalia', 'Avaliação Teórica: Como funciona?'],
-    ['Quando é a prova do ENADE 2026: data, horário, local e o que levar', '➡Data, horário de duração da prova'],
-    ['O que fazer no dia da prova e como registrar a presença', '⚠ Importante: a ausência na prova'],
+    ['Quando é o ENADE 2026: data, horário e local da prova', '➡Data, horário de duração da prova'],
+    ['O que levar e o que fazer no dia da prova, e como registrar a presença', 'No dia da prova o estudante deverá levar'],
     ['Faltei à prova do ENADE: como pedir dispensa', 'O que fazer se faltar à prova'],
     ['Check-list do ENADE 2026 e links oficiais', 'Check-list rápido do Enade 2026'],
 ];
@@ -241,15 +244,64 @@ async function trechosDoGuia() {
         return pos;
     });
     const rotulo = 'Guia orientativo do IFSP para os estudantes concluintes, ENADE 2026';
+    // A data da prova vai no cabeçalho dos trechos: em "quando é o enade?" o trecho da data ficava
+    // em 5º, fora dos 4 que vão para o modelo, atrás de outros trechos do guia e do gov.br. Fica
+    // de fora o 1º ("O que é o ENADE"), que já aparece em quase toda pergunta com "ENADE": com a
+    // data, passava à frente das disciplinas do PPC em "Quais conteúdos ... caem no ENADE?".
+    if (!corrido.includes('Data: 29 de novembro de 2026') || !corrido.includes('Início: 13h30')) throw new Error('guia: a data ou o horário da prova mudou; corrija o cabeçalho dos trechos');
+    const comData = `${rotulo} (prova em 29 de novembro de 2026, às 13h30)`;
     return SECOES_DO_GUIA.map(([titulo], i) => {
         const pagina = paginaEm(inicios[i]);
         const texto = corrido.slice(inicios[i], inicios[i + 1] ?? corrido.length).replace(/^➡/, '').trim();
         return {
             id: `guia-enade-2026-${String(i + 1).padStart(2, '0')}`,
-            texto: `${rotulo}, p. ${pagina}. ${titulo}:\n${texto}`,
+            texto: `${i === 0 ? rotulo : comData}, p. ${pagina}. ${titulo}:\n${texto}`,
             metadata: { tipo: 'guia', fonte: ARQUIVO_DO_GUIA, pagina, rotulo },
         };
     });
+}
+
+// A página do gov.br "Fazer o Exame Nacional de Desempenho dos Estudantes (Enade)", do Inep, com
+// as etapas do exame e os documentos de cada uma (o guia do IFSP não diz, por exemplo, que o exame
+// é gratuito). O texto é salvo da página em docs-enade/ (README, "A base do chat"); entra um
+// trecho por etapa, com o mesmo tipo do guia: a avaliação não o usa, e as buscas que pedem
+// questões o deixam de fora.
+const ARQUIVO_DO_GOVBR = 'govbr-fazer-o-enade.txt';
+// Só o que o guia do IFSP não traz, em 2 trechos: cada trecho a mais que fala do ENADE em geral
+// toma o lugar de outro nas buscas (com um trecho por etapa, "quando é o enade?" perdia o trecho
+// do guia com a data). Ficam de fora "O que é?", a inscrição, o cadastro e o questionário, que o
+// guia já explica.
+const ETAPAS_DO_GOVBR = [
+    ['Cartão de Confirmação da Inscrição e documentos necessários no dia da prova do ENADE', 'Acessar o Cartão de Confirmação da Inscrição'],
+    ['Dispensa de prova, resultados e gabaritos do ENADE; o ENADE é gratuito', 'Solicitar dispensa de prova, se for o caso'],
+];
+
+function trechosDoGovBr() {
+    const arquivo = path.join(PASTA, ARQUIVO_DO_GOVBR);
+    if (!fs.existsSync(arquivo)) {
+        console.warn(`⚠️  ${arquivo} não encontrado: a página do gov.br sobre o ENADE fica de fora.`);
+        return [];
+    }
+    const linhas = fs.readFileSync(arquivo, 'utf-8').split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+    const inicios = ETAPAS_DO_GOVBR.map(([titulo, comeco]) => {
+        const i = linhas.indexOf(comeco);
+        if (i < 0) throw new Error(`gov.br: não achei o começo de "${titulo}" ("${comeco}"). A página mudou?`);
+        return i;
+    });
+    // Os rótulos da página viram frases: "Documentação" seguido da lista vira "Documentos: ...".
+    // As frases sobre licenciaturas e medicina (Enamed) saem: não são do curso de ADS, e o texto
+    // geral sobre o exame puxava o trecho para buscas de conteúdo.
+    const legivel = (ls) => ls
+        .filter((l) => l !== 'Etapas para a realização deste serviço' && !/Licenciatura|Enamed/.test(l))
+        .map((l) => ({ 'Documentação': 'Documentos:', 'Tempo de duração da etapa': 'Duração da etapa:', 'Tempo estimado de espera': 'Tempo de espera:' })[l] ?? l)
+        .join(' ').replace(/\s+([;:.,])/g, '$1');
+    const rotulo = 'Página do gov.br "Fazer o Exame Nacional de Desempenho dos Estudantes (Enade)", do Inep';
+    return ETAPAS_DO_GOVBR.map(([titulo], i) => ({
+        id: `guia-govbr-${String(i + 1).padStart(2, '0')}`,
+        texto: `${rotulo}. ${titulo}:\n${legivel(linhas.slice(inicios[i] + 1, inicios[i + 1] ?? linhas.length))}`,
+        // Sem página: é uma página da web, e o chat mostraria "p. 1 do PDF" nas fontes
+        metadata: { tipo: 'guia', fonte: ARQUIVO_DO_GOVBR, rotulo },
+    }));
 }
 
 // Frases: termina em . ! ? seguido de espaço e de maiúscula, número ou aspas
@@ -322,6 +374,7 @@ const trechos = [
     ...trechosDoPpc(),
     ...(await trechosDaPortaria()),
     ...(await trechosDoGuia()),
+    ...trechosDoGovBr(),
 ];
 
 const porTipo = Map.groupBy(trechos, (t) => t.metadata.tipo);
